@@ -1,0 +1,26 @@
+# Compilación
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Secretos: nunca subir
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Varios
+*.log
+.DS_Store
+Thumbs.db
+efbundle*
+
+# Diseño interno (copia de fuente/BACKEND_NET.md): no se publica, el repositorio es público
+docs/DISENO.md

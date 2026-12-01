@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: autostock
+          POSTGRES_PASSWORD: autostock
+          POSTGRES_DB: autostock_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U autostock"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      AUTOSTOCK_TEST_DB: Host=localhost;Port=5432;Database=autostock_test;Username=autostock;Password=autostock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore AutoStock.slnx
+      - run: dotnet build AutoStock.slnx -c Release --no-restore
+      - run: dotnet test --solution AutoStock.slnx -c Release --no-build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t autostock-api .

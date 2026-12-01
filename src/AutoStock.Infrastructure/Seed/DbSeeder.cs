@@ -1,0 +1,96 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using AutoStock.Domain.Catalog;
+using AutoStock.Domain.Settings;
+using AutoStock.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AutoStock.Infrastructure.Seed;
+
+/// <summary>
+/// Datos de arranque. Solo inserta lo que falta, así que se puede correr en cada inicio sin pisar lo
+/// que el negocio ya cambió: configuración, zonas, numeración, unidades de venta, categorías y
+/// vehículos (los mismos de la demo).
+/// </summary>
+public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log)
+{
+    public async Task SeedAsync(CancellationToken ct = default)
+    {
+        if (!await db.Business.AnyAsync(ct)) db.Business.Add(new BusinessSettings());
+        if (!await db.Billing.AnyAsync(ct)) db.Billing.Add(new BillingSettings());
+        if (!await db.Rules.AnyAsync(ct)) db.Rules.Add(new BusinessRules());
+
+        var zones = await db.Zones.Select(z => z.Code).ToListAsync(ct);
+        foreach (var z in DefaultZones.Where(z => !zones.Contains(z.Code))) db.Zones.Add(z);
+
+        var seqs = await db.Sequences.Select(s => s.Name).ToListAsync(ct);
+        foreach (var s in Sequences.Defaults.Where(s => !seqs.Contains(s.Name)))
+            db.Sequences.Add(new Sequence(s.Name, s.Prefix, s.Next, s.Pad));
+
+        var units = await db.SaleUnits.Select(u => u.Name).ToListAsync(ct);
+        foreach (var u in SaleUnit.Defaults.Where(u => !units.Contains(u.Name))) db.SaleUnits.Add(new SaleUnit(u.Name, u.AllowsDecimals));
+
+        var seed = Load();
+        if (!await db.Categories.AnyAsync(ct))
+        {
+            var sort = 0;
+            foreach (var c in seed.Categories)
+            {
+                var cat = new Category(c.Id, c.Name) { Examples = c.Examples, Sort = sort++, Shelves = c.Shelves ?? [], Fields = Fields(c.Fields) };
+                foreach (var s in c.Subs ?? [])
+                    cat.Subs.Add(new Subcategory(s.Id, c.Id, s.Name) { Shelves = s.Shelves ?? [], Fields = Fields(s.Fields) });
+                db.Categories.Add(cat);
+            }
+        }
+        if (!await db.VehicleModels.AnyAsync(ct))
+            foreach (var (make, models) in seed.Vehicles)
+                foreach (var m in models) db.VehicleModels.Add(new VehicleModel(make, m));
+
+        var n = await db.SaveChangesAsync(ct);
+        if (n > 0) log.LogInformation("Datos iniciales: {Count} filas nuevas.", n);
+    }
+
+    private static readonly Zone[] DefaultZones =
+    [
+        new(ZoneCode.A, "Venta", "Se vende en mostrador y también la usa el Taller."),
+        new(ZoneCode.B, "Taller", "Reservada para el Taller: no se vende en mostrador."),
+        new(ZoneCode.C, "Cuarentena", "Devoluciones, dañadas o por revisar: nunca se vende."),
+    ];
+
+    private static List<FieldDef> Fields(List<SeedField>? fields) => [.. (fields ?? []).Select(f => new FieldDef
+    {
+        Key = f.Key,
+        Label = f.Label,
+        Type = f.Type switch { "measure" => FieldType.Measure, "select" => FieldType.Select, _ => FieldType.Text },
+        Required = f.Req,
+        Placeholder = f.Placeholder,
+        Units = f.Units is { ValueKind: JsonValueKind.Array } a ? [.. a.EnumerateArray().Select(x => x.GetString()!)] : [],
+        UnitMm = f.Units switch
+        {
+            { ValueKind: JsonValueKind.String } => "mm",
+            { ValueKind: JsonValueKind.Object } o when o.TryGetProperty("mm", out var mm) => mm.GetString(),
+            _ => null,
+        },
+        UnitIn = f.Units switch
+        {
+            { ValueKind: JsonValueKind.String } => "in",
+            { ValueKind: JsonValueKind.Object } o when o.TryGetProperty("in", out var inch) => inch.GetString(),
+            _ => null,
+        },
+        Options = f.Options ?? [],
+    })];
+
+    private static SeedFile Load()
+    {
+        using var stream = typeof(DbSeeder).Assembly.GetManifestResourceStream("AutoStock.Infrastructure.Seed.catalog.json")
+            ?? throw new InvalidOperationException("Falta el recurso Seed/catalog.json.");
+        return JsonSerializer.Deserialize<SeedFile>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    }
+
+    private sealed record SeedFile(List<SeedCategory> Categories, Dictionary<string, List<string>> Vehicles);
+    private sealed record SeedCategory(string Id, string Name, string? Examples, List<string>? Shelves, List<SeedField>? Fields, List<SeedSub>? Subs);
+    private sealed record SeedSub(string Id, string Name, List<string>? Shelves, List<SeedField>? Fields);
+    private sealed record SeedField(string Key, string Label, string Type, bool Req, string? Placeholder, JsonElement? Units,
+        [property: JsonPropertyName("options")] List<string>? Options);
+}

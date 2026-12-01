@@ -1,0 +1,113 @@
+using System.Text.Json;
+using AutoStock.Application.Abstractions;
+using AutoStock.Application.Sales;
+using AutoStock.Domain.Sales;
+using AutoStock.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace AutoStock.Api.Jobs;
+
+/// <summary>Cada 15 minutos: vence cotizaciones y libera reservas de cotizaciones aprobadas sin pago.</summary>
+public sealed class ExpireQuotesJob(IServiceScopeFactory scopes, ILogger<ExpireQuotesJob> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
+        do
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var n = await scope.ServiceProvider.GetRequiredService<SalesService>().ExpireAsync(stop);
+                if (n > 0) log.LogInformation("Cotizaciones vencidas o liberadas: {Count}", n);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Falló el vencimiento de cotizaciones"); }
+        }
+        while (await timer.WaitForNextTickAsync(stop));
+    }
+}
+
+/// <summary>
+/// Envía los eventos pendientes después del commit: facturas al PAC y movimientos del Taller a
+/// AutoClient. Si un destino no está configurado, el evento espera (no se pierde).
+/// </summary>
+public sealed class OutboxDispatcher(IServiceScopeFactory scopes, ILogger<OutboxDispatcher> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+        while (await timer.WaitForNextTickAsync(stop))
+        {
+            try { await RunOnceAsync(stop); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Falló el envío de eventos"); }
+        }
+    }
+
+    public async Task RunOnceAsync(CancellationToken ct)
+    {
+        using var scope = scopes.CreateScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AutoStockDbContext>();
+        var clock = sp.GetRequiredService<IClock>();
+        var fiscal = sp.GetRequiredService<IFiscalProvider>();
+        var autoclient = sp.GetRequiredService<IAutoClientGateway>();
+        var now = clock.Now;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // SKIP LOCKED: si hay dos instancias, cada una toma mensajes distintos
+        var batch = await db.Outbox.FromSqlRaw(
+            "SELECT * FROM integration.outbox WHERE processed_at IS NULL AND next_attempt_at <= now() ORDER BY id LIMIT 20 FOR UPDATE SKIP LOCKED")
+            .ToListAsync(ct);
+        foreach (var m in batch)
+        {
+            try
+            {
+                if (m.Type == "factura.emitir")
+                {
+                    if (!fiscal.IsConfigured) continue;
+                    var invoiceId = JsonDocument.Parse(m.Payload).RootElement.GetProperty("invoiceId").GetGuid();
+                    var r = await fiscal.IssueInvoiceAsync(invoiceId, ct);
+                    var inv = await db.Invoices.FirstAsync(i => i.Id == invoiceId, ct);
+                    inv.SetFiscal(r.Ok ? FiscalStatus.Autorizada : FiscalStatus.Rechazada, r.Cufe, r.QrUrl, r.RawResponse);
+                    if (!r.Ok) throw new InvalidOperationException(r.Error ?? "El PAC rechazó la factura.");
+                }
+                else if (m.Type.StartsWith("taller.", StringComparison.Ordinal))
+                {
+                    if (!autoclient.IsConfigured) continue;
+                    await autoclient.PublishAsync(m.Type, m.Payload, ct);
+                }
+                m.Done(now);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                m.Failed(ex.Message, now);
+                log.LogWarning("Evento {Id} ({Type}) falló, intento {Attempt}: {Error}", m.Id, m.Type, m.Attempts, ex.Message);
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+}
+
+/// <summary>Limpieza diaria: claves de idempotencia, códigos y enlaces vencidos.</summary>
+public sealed class CleanupJob(IServiceScopeFactory scopes, ILogger<CleanupJob> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
+        while (await timer.WaitForNextTickAsync(stop))
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
+                var now = DateTimeOffset.UtcNow;
+                await db.Idempotency.Where(x => x.CreatedAt < now.AddDays(-2)).ExecuteDeleteAsync(stop);
+                await db.LoginOtps.Where(x => x.ExpiresAt < now.AddDays(-1)).ExecuteDeleteAsync(stop);
+                await db.TrustedDevices.Where(x => x.ExpiresAt < now).ExecuteDeleteAsync(stop);
+                await db.Sessions.Where(x => x.ExpiresAt < now.AddDays(-30)).ExecuteDeleteAsync(stop);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Falló la limpieza"); }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\AutoStock.Domain\AutoStock.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Solo las abstracciones de EF (DbSet, consultas async); el proveedor vive en Infrastructure -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AutoStock.Integration.Tests" />
+  </ItemGroup>
+</Project>

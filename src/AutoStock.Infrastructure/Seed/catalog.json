@@ -1,0 +1,2417 @@
+{
+ "categories": [
+  {
+   "id": "motor",
+   "name": "Motor y distribución",
+   "examples": "Empaques, bases de motor, sensores, bombas, cadenas, tensores y poleas.",
+   "shelves": [
+    "A-06",
+    "A-03"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "motor-empaques",
+     "name": "Empaques",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo de empaque",
+       "type": "text",
+       "req": true,
+       "placeholder": "Culata, tapa de válvulas, cárter, juego"
+      },
+      {
+       "key": "material",
+       "label": "Material",
+       "type": "text",
+       "req": false,
+       "placeholder": "Multicapa, corcho, silicón"
+      }
+     ]
+    },
+    {
+     "id": "motor-bases",
+     "name": "Bases de motor",
+     "fields": [
+      {
+       "key": "pos",
+       "label": "Posición",
+       "type": "select",
+       "options": [
+        "Delantera",
+        "Trasera",
+        "Izquierda",
+        "Derecha",
+        "No aplica"
+       ],
+       "req": true
+      },
+      {
+       "key": "trans",
+       "label": "Transmisión",
+       "type": "select",
+       "options": [
+        "Manual",
+        "Automática",
+        "Ambas"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "motor-sensores",
+     "name": "Sensores de motor",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo de sensor",
+       "type": "text",
+       "req": true,
+       "placeholder": "Cigüeñal, árbol de levas, temperatura, MAP"
+      },
+      {
+       "key": "conn",
+       "label": "Conector",
+       "type": "text",
+       "req": false,
+       "placeholder": "3 pines"
+      }
+     ]
+    },
+    {
+     "id": "motor-bombas",
+     "name": "Bombas",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo de bomba",
+       "type": "select",
+       "options": [
+        "Agua",
+        "Aceite",
+        "Combustible"
+       ],
+       "req": true
+      },
+      {
+       "key": "drive",
+       "label": "Accionamiento",
+       "type": "select",
+       "options": [
+        "Mecánica",
+        "Eléctrica"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "B-02"
+     ]
+    },
+    {
+     "id": "motor-correas",
+     "name": "Correas y kits de distribución",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Accesorios (PK)",
+        "Distribución (dentada)",
+        "En V"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Longitud",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "profile",
+       "label": "Perfil",
+       "type": "text",
+       "req": true,
+       "placeholder": "PK, AV13, HTD"
+      },
+      {
+       "key": "ribs",
+       "label": "Canales o dientes",
+       "type": "measure",
+       "units": [
+        "canales",
+        "dientes"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-06"
+     ]
+    },
+    {
+     "id": "motor-cadenas",
+     "name": "Cadenas, tensores y poleas",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo de pieza",
+       "type": "text",
+       "req": true,
+       "placeholder": "Cadena, tensor, polea loca, guía"
+      },
+      {
+       "key": "od",
+       "label": "Diámetro de la polea",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "links",
+       "label": "Eslabones",
+       "type": "measure",
+       "units": [
+        "eslabones"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "motor-bujias",
+     "name": "Bujías",
+     "fields": [
+      {
+       "key": "thread",
+       "label": "Rosca (diámetro)",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "reach",
+       "label": "Alcance",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "hex",
+       "label": "Hexágono",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "tip",
+       "label": "Electrodo",
+       "type": "select",
+       "options": [
+        "Cobre",
+        "Platino",
+        "Iridio"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-03"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "suspension",
+   "name": "Suspensión y dirección",
+   "examples": "Amortiguadores, rótulas, terminales, bujes, brazos, links y cremalleras.",
+   "shelves": [
+    "A-08"
+   ],
+   "fields": [
+    {
+     "key": "side",
+     "label": "Lado",
+     "type": "select",
+     "options": [
+      "Izquierdo",
+      "Derecho",
+      "Ambos lados",
+      "No aplica"
+     ],
+     "req": true
+    },
+    {
+     "key": "pos",
+     "label": "Posición",
+     "type": "select",
+     "options": [
+      "Delantera",
+      "Trasera",
+      "Delantera y trasera",
+      "No aplica"
+     ],
+     "req": true
+    }
+   ],
+   "subs": [
+    {
+     "id": "susp-amortiguadores",
+     "name": "Amortiguadores",
+     "fields": [
+      {
+       "key": "gas",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Gas",
+        "Aceite"
+       ],
+       "req": false
+      },
+      {
+       "key": "ext",
+       "label": "Largo extendido",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "comp",
+       "label": "Largo comprimido",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "mount",
+       "label": "Anclajes",
+       "type": "text",
+       "req": false,
+       "placeholder": "Ojo / espiga, perno"
+      }
+     ]
+    },
+    {
+     "id": "susp-rotulas",
+     "name": "Rótulas",
+     "fields": [
+      {
+       "key": "arm",
+       "label": "Brazo",
+       "type": "select",
+       "options": [
+        "Superior",
+        "Inferior"
+       ],
+       "req": true
+      },
+      {
+       "key": "stud",
+       "label": "Diámetro del espárrago",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "mount",
+       "label": "Anclaje",
+       "type": "text",
+       "req": false,
+       "placeholder": "Remachada, atornillada, a presión"
+      }
+     ]
+    },
+    {
+     "id": "susp-terminales",
+     "name": "Terminales de dirección",
+     "fields": [
+      {
+       "key": "end",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Interior (axial)",
+        "Exterior"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Longitud total",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "thread",
+       "label": "Rosca",
+       "type": "text",
+       "req": false,
+       "placeholder": "M14×1.5"
+      }
+     ]
+    },
+    {
+     "id": "susp-bujes",
+     "name": "Bujes",
+     "fields": [
+      {
+       "key": "where",
+       "label": "Ubicación",
+       "type": "text",
+       "req": true,
+       "placeholder": "Brazo inferior, barra estabilizadora"
+      },
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "od",
+       "label": "Diámetro exterior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "susp-brazos",
+     "name": "Brazos",
+     "fields": [
+      {
+       "key": "arm",
+       "label": "Brazo",
+       "type": "select",
+       "options": [
+        "Superior",
+        "Inferior"
+       ],
+       "req": true
+      },
+      {
+       "key": "incl",
+       "label": "Incluye",
+       "type": "select",
+       "options": [
+        "Solo brazo",
+        "Con rótula",
+        "Con rótula y bujes"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "susp-links",
+     "name": "Links (bieletas)",
+     "fields": [
+      {
+       "key": "len",
+       "label": "Longitud",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "thread",
+       "label": "Rosca",
+       "type": "text",
+       "req": false,
+       "placeholder": "M10×1.25"
+      }
+     ]
+    },
+    {
+     "id": "susp-cremalleras",
+     "name": "Cremalleras",
+     "fields": [
+      {
+       "key": "assist",
+       "label": "Asistencia",
+       "type": "select",
+       "options": [
+        "Hidráulica",
+        "Eléctrica",
+        "Mecánica"
+       ],
+       "req": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "frenos",
+   "name": "Frenos",
+   "examples": "Pastillas, discos, bandas, tambores, cilindros y mangueras.",
+   "shelves": [
+    "A-04",
+    "A-05"
+   ],
+   "fields": [
+    {
+     "key": "pos",
+     "label": "Posición",
+     "type": "select",
+     "options": [
+      "Delantera",
+      "Trasera",
+      "Delantera y trasera",
+      "No aplica"
+     ],
+     "req": true
+    }
+   ],
+   "subs": [
+    {
+     "id": "frenos-pastillas",
+     "name": "Pastillas",
+     "fields": [
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "wid",
+       "label": "Alto",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "thk",
+       "label": "Espesor",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "mat",
+       "label": "Material",
+       "type": "select",
+       "options": [
+        "Cerámica",
+        "Semimetálica",
+        "Orgánica"
+       ],
+       "req": false
+      },
+      {
+       "key": "sensor",
+       "label": "Sensor de desgaste",
+       "type": "select",
+       "options": [
+        "Con sensor",
+        "Sin sensor"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-04"
+     ]
+    },
+    {
+     "id": "frenos-discos",
+     "name": "Discos",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Sólido",
+        "Ventilado"
+       ],
+       "req": true
+      },
+      {
+       "key": "od",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "thk",
+       "label": "Espesor",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "h",
+       "label": "Altura",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "holes",
+       "label": "Perforaciones",
+       "type": "measure",
+       "units": [
+        "agujeros"
+       ],
+       "req": false
+      },
+      {
+       "key": "center",
+       "label": "Centrado",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-05"
+     ]
+    },
+    {
+     "id": "frenos-bandas",
+     "name": "Bandas (zapatas)",
+     "fields": [
+      {
+       "key": "od",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "wid",
+       "label": "Ancho",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "frenos-tambores",
+     "name": "Tambores",
+     "fields": [
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "h",
+       "label": "Altura",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "holes",
+       "label": "Perforaciones",
+       "type": "measure",
+       "units": [
+        "agujeros"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "frenos-cilindros",
+     "name": "Cilindros",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Cilindro maestro",
+        "Cilindro de rueda",
+        "Bombín de clutch"
+       ],
+       "req": true
+      },
+      {
+       "key": "bore",
+       "label": "Diámetro del pistón",
+       "type": "measure",
+       "units": [
+        "mm",
+        "in"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "frenos-mangueras",
+     "name": "Mangueras de freno",
+     "fields": [
+      {
+       "key": "len",
+       "label": "Longitud",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "conn",
+       "label": "Conexiones",
+       "type": "text",
+       "req": false,
+       "placeholder": "M10×1.0 hembra, banjo"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "electricos",
+   "name": "Eléctricos y electrónicos",
+   "examples": "Alternadores, arranques, sensores, relés, fusibles, bobinas y conectores.",
+   "shelves": [
+    "A-12"
+   ],
+   "fields": [
+    {
+     "key": "volt",
+     "label": "Voltaje",
+     "type": "select",
+     "options": [
+      "12 V",
+      "24 V",
+      "No aplica"
+     ],
+     "req": false
+    },
+    {
+     "key": "conn",
+     "label": "Tipo de conexión",
+     "type": "text",
+     "req": false,
+     "placeholder": "Conector de 3 pines, borne"
+    }
+   ],
+   "subs": [
+    {
+     "id": "elec-alternadores",
+     "name": "Alternadores",
+     "fields": [
+      {
+       "key": "amp",
+       "label": "Amperaje",
+       "type": "measure",
+       "units": [
+        "A"
+       ],
+       "req": true
+      },
+      {
+       "key": "pulley",
+       "label": "Polea",
+       "type": "text",
+       "req": false,
+       "placeholder": "6 canales, embrague"
+      }
+     ]
+    },
+    {
+     "id": "elec-arranques",
+     "name": "Arranques",
+     "fields": [
+      {
+       "key": "power",
+       "label": "Potencia",
+       "type": "measure",
+       "units": [
+        "kW"
+       ],
+       "req": true
+      },
+      {
+       "key": "teeth",
+       "label": "Dientes del piñón",
+       "type": "measure",
+       "units": [
+        "dientes"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "elec-sensores",
+     "name": "Sensores",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo de sensor",
+       "type": "text",
+       "req": true,
+       "placeholder": "Oxígeno, ABS, velocidad, posición"
+      }
+     ]
+    },
+    {
+     "id": "elec-reles",
+     "name": "Relés",
+     "fields": [
+      {
+       "key": "pins",
+       "label": "Pines",
+       "type": "measure",
+       "units": [
+        "pines"
+       ],
+       "req": true
+      },
+      {
+       "key": "amp",
+       "label": "Amperaje",
+       "type": "measure",
+       "units": [
+        "A"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "elec-fusibles",
+     "name": "Fusibles",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Mini",
+        "Estándar (ATO)",
+        "Maxi",
+        "Cartucho (J-case)"
+       ],
+       "req": true
+      },
+      {
+       "key": "amp",
+       "label": "Amperaje",
+       "type": "measure",
+       "units": [
+        "A"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "elec-bobinas",
+     "name": "Bobinas",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Lápiz (individual)",
+        "Bloque",
+        "DIS"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "elec-conectores",
+     "name": "Conectores",
+     "fields": [
+      {
+       "key": "pins",
+       "label": "Pines",
+       "type": "measure",
+       "units": [
+        "pines"
+       ],
+       "req": true
+      },
+      {
+       "key": "use",
+       "label": "Uso",
+       "type": "text",
+       "req": false,
+       "placeholder": "Faro, sensor, inyector"
+      }
+     ]
+    },
+    {
+     "id": "elec-iluminacion",
+     "name": "Bombillos e iluminación",
+     "fields": [
+      {
+       "key": "base",
+       "label": "Tipo / base",
+       "type": "text",
+       "req": true,
+       "placeholder": "H4, H7, 9006, T10"
+      },
+      {
+       "key": "power",
+       "label": "Potencia",
+       "type": "text",
+       "req": true,
+       "placeholder": "60/55 W"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "baterias",
+   "name": "Baterías",
+   "examples": "Baterías de arranque y accesorios relacionados.",
+   "shelves": [
+    "A-09"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "bat-arranque",
+     "name": "Baterías de arranque",
+     "fields": [
+      {
+       "key": "volt",
+       "label": "Voltaje",
+       "type": "measure",
+       "units": [
+        "V"
+       ],
+       "req": true
+      },
+      {
+       "key": "ah",
+       "label": "Capacidad",
+       "type": "measure",
+       "units": [
+        "Ah"
+       ],
+       "req": true
+      },
+      {
+       "key": "cca",
+       "label": "Arranque en frío (CCA)",
+       "type": "measure",
+       "units": [
+        "A"
+       ],
+       "req": true
+      },
+      {
+       "key": "group",
+       "label": "Grupo / norma",
+       "type": "text",
+       "req": false,
+       "placeholder": "NS60L, Grupo 24"
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "wid",
+       "label": "Ancho",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "h",
+       "label": "Alto",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "polarity",
+       "label": "Polaridad",
+       "type": "select",
+       "options": [
+        "Positivo a la izquierda",
+        "Positivo a la derecha"
+       ],
+       "req": true
+      },
+      {
+       "key": "terminal",
+       "label": "Terminales",
+       "type": "select",
+       "options": [
+        "Estándar (SAE)",
+        "Delgados (JIS)",
+        "Laterales",
+        "Dobles (SAE y lateral)"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "bat-accesorios",
+     "name": "Accesorios de batería",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Bornes, cables, cargador"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aceites",
+   "name": "Aceites y lubricantes",
+   "examples": "Motor, transmisión, diferencial y dirección hidráulica.",
+   "shelves": [
+    "A-10"
+   ],
+   "fields": [
+    {
+     "key": "base",
+     "label": "Tipo",
+     "type": "select",
+     "options": [
+      "Mineral",
+      "Semisintético",
+      "Sintético"
+     ],
+     "req": true
+    },
+    {
+     "key": "sae",
+     "label": "Viscosidad SAE",
+     "type": "text",
+     "req": true,
+     "placeholder": "5W-30, 15W-40, 75W-90"
+    },
+    {
+     "key": "spec",
+     "label": "Especificación",
+     "type": "text",
+     "req": false,
+     "placeholder": "API SP, ACEA C3, Dexron VI"
+    },
+    {
+     "key": "vol",
+     "label": "Volumen del envase",
+     "type": "measure",
+     "units": [
+      "L",
+      "ml",
+      "gal"
+     ],
+     "req": true
+    }
+   ],
+   "subs": [
+    {
+     "id": "aceite-motor",
+     "name": "Aceite de motor",
+     "fields": []
+    },
+    {
+     "id": "aceite-transmision",
+     "name": "Aceite de transmisión",
+     "fields": [
+      {
+       "key": "sae",
+       "label": "Viscosidad SAE",
+       "type": "text",
+       "req": false,
+       "placeholder": "75W-90 (en ATF no aplica)"
+      }
+     ]
+    },
+    {
+     "id": "aceite-diferencial",
+     "name": "Aceite de diferencial",
+     "fields": []
+    },
+    {
+     "id": "aceite-direccion",
+     "name": "Dirección hidráulica",
+     "fields": [
+      {
+       "key": "sae",
+       "label": "Viscosidad SAE",
+       "type": "text",
+       "req": false,
+       "placeholder": "Normalmente no aplica"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quimicos",
+   "name": "Refrigerantes y químicos",
+   "examples": "Coolant, aditivos, limpiadores y líquidos técnicos.",
+   "shelves": [
+    "A-10",
+    "A-11"
+   ],
+   "fields": [
+    {
+     "key": "vol",
+     "label": "Volumen del envase",
+     "type": "measure",
+     "units": [
+      "L",
+      "ml",
+      "gal"
+     ],
+     "req": true
+    }
+   ],
+   "subs": [
+    {
+     "id": "quim-refrigerantes",
+     "name": "Refrigerantes (coolant)",
+     "fields": [
+      {
+       "key": "tech",
+       "label": "Tipo / tecnología",
+       "type": "text",
+       "req": true,
+       "placeholder": "OAT, HOAT, P-HOAT, Super Long Life"
+      },
+      {
+       "key": "conc",
+       "label": "Concentración",
+       "type": "select",
+       "options": [
+        "Concentrado",
+        "Prediluido 50/50",
+        "Prediluido 33/67"
+       ],
+       "req": true
+      },
+      {
+       "key": "color",
+       "label": "Color",
+       "type": "text",
+       "req": false,
+       "placeholder": "Rosado, verde, azul"
+      }
+     ]
+    },
+    {
+     "id": "quim-aditivos",
+     "name": "Aditivos",
+     "fields": [
+      {
+       "key": "use",
+       "label": "Uso",
+       "type": "text",
+       "req": true,
+       "placeholder": "Combustible, aceite, radiador"
+      }
+     ]
+    },
+    {
+     "id": "quim-limpiadores",
+     "name": "Limpiadores",
+     "fields": [
+      {
+       "key": "use",
+       "label": "Uso",
+       "type": "text",
+       "req": true,
+       "placeholder": "Frenos, carburador, inyectores, contactos"
+      }
+     ]
+    },
+    {
+     "id": "quim-liquidos",
+     "name": "Líquidos técnicos",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Líquido de frenos DOT 4, limpiaparabrisas"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "enfriamiento",
+   "name": "Enfriamiento",
+   "examples": "Radiadores, termostatos, abanicos, depósitos y mangueras.",
+   "shelves": [
+    "A-11",
+    "A-09"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "enf-radiadores",
+     "name": "Radiadores",
+     "fields": [
+      {
+       "key": "len",
+       "label": "Largo del panal",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "h",
+       "label": "Alto del panal",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "thk",
+       "label": "Espesor",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "trans",
+       "label": "Transmisión",
+       "type": "select",
+       "options": [
+        "Manual",
+        "Automática",
+        "Ambas"
+       ],
+       "req": false
+      },
+      {
+       "key": "mat",
+       "label": "Material",
+       "type": "select",
+       "options": [
+        "Aluminio y plástico",
+        "Cobre y bronce",
+        "Todo aluminio"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "B-02"
+     ]
+    },
+    {
+     "id": "enf-termostatos",
+     "name": "Termostatos",
+     "fields": [
+      {
+       "key": "temp",
+       "label": "Temperatura de apertura",
+       "type": "measure",
+       "units": [
+        "°C"
+       ],
+       "req": true
+      },
+      {
+       "key": "od",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "housing",
+       "label": "Presentación",
+       "type": "select",
+       "options": [
+        "Solo termostato",
+        "Con carcasa"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-11"
+     ]
+    },
+    {
+     "id": "enf-abanicos",
+     "name": "Abanicos (electroventiladores)",
+     "fields": [
+      {
+       "key": "od",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "volt",
+       "label": "Voltaje",
+       "type": "select",
+       "options": [
+        "12 V",
+        "24 V"
+       ],
+       "req": false
+      },
+      {
+       "key": "blades",
+       "label": "Aspas",
+       "type": "measure",
+       "units": [
+        "aspas"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "enf-depositos",
+     "name": "Depósitos",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Uso",
+       "type": "select",
+       "options": [
+        "Refrigerante",
+        "Limpiaparabrisas"
+       ],
+       "req": true
+      },
+      {
+       "key": "cap",
+       "label": "Tapa",
+       "type": "select",
+       "options": [
+        "Con tapa",
+        "Sin tapa"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "enf-mangueras",
+     "name": "Mangueras",
+     "fields": [
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Longitud",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "shape",
+       "label": "Forma",
+       "type": "select",
+       "options": [
+        "Recta",
+        "Curva",
+        "Moldeada",
+        "Universal"
+       ],
+       "req": false
+      },
+      {
+       "key": "conn",
+       "label": "Conexiones",
+       "type": "text",
+       "req": false,
+       "placeholder": "Ej.: 2 salidas, codo 90°"
+      }
+     ],
+     "shelves": [
+      "A-09"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "transmision",
+   "name": "Transmisión y embrague",
+   "examples": "Clutch, collarines, juntas, ejes y soportes.",
+   "shelves": [
+    "B-01"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "trans-clutch",
+     "name": "Kits de clutch",
+     "fields": [
+      {
+       "key": "od",
+       "label": "Diámetro del disco",
+       "type": "measure",
+       "units": [
+        "mm",
+        "in"
+       ],
+       "req": true
+      },
+      {
+       "key": "splines",
+       "label": "Estrías",
+       "type": "measure",
+       "units": [
+        "estrías"
+       ],
+       "req": true
+      },
+      {
+       "key": "incl",
+       "label": "Incluye",
+       "type": "select",
+       "options": [
+        "Disco",
+        "Disco y prensa",
+        "Kit completo con collarín"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "trans-collarines",
+     "name": "Collarines",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Mecánico",
+        "Hidráulico"
+       ],
+       "req": true
+      },
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "trans-juntas",
+     "name": "Juntas homocinéticas",
+     "fields": [
+      {
+       "key": "end",
+       "label": "Lado de la junta",
+       "type": "select",
+       "options": [
+        "Rueda (exterior)",
+        "Caja (interior)"
+       ],
+       "req": true
+      },
+      {
+       "key": "in_spl",
+       "label": "Estrías internas",
+       "type": "measure",
+       "units": [
+        "estrías"
+       ],
+       "req": false
+      },
+      {
+       "key": "out_spl",
+       "label": "Estrías externas",
+       "type": "measure",
+       "units": [
+        "estrías"
+       ],
+       "req": false
+      },
+      {
+       "key": "abs",
+       "label": "Anillo ABS",
+       "type": "select",
+       "options": [
+        "Con anillo",
+        "Sin anillo"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "trans-ejes",
+     "name": "Ejes y semiejes",
+     "fields": [
+      {
+       "key": "side",
+       "label": "Lado",
+       "type": "select",
+       "options": [
+        "Izquierdo",
+        "Derecho"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Longitud",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "trans-soportes",
+     "name": "Soportes de transmisión",
+     "fields": [
+      {
+       "key": "pos",
+       "label": "Posición",
+       "type": "select",
+       "options": [
+        "Delantera",
+        "Trasera",
+        "Izquierda",
+        "Derecha"
+       ],
+       "req": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rodamientos",
+   "name": "Rodamientos, retenedoras y sellos",
+   "examples": "Balineras, retenedoras, O-rings y sellos.",
+   "shelves": [
+    "A-07",
+    "A-08"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "rod-balineras",
+     "name": "Balineras (rodamientos)",
+     "fields": [
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "od",
+       "label": "Diámetro exterior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "wid",
+       "label": "Ancho",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "type",
+       "label": "Tipo de rodamiento",
+       "type": "select",
+       "options": [
+        "Bolas",
+        "Rodillos cónicos",
+        "Agujas",
+        "Rueda (doble hilera)",
+        "Cubo de rueda"
+       ],
+       "req": true
+      },
+      {
+       "key": "seal",
+       "label": "Sello",
+       "type": "text",
+       "req": false,
+       "placeholder": "2RS, ZZ, abierta"
+      }
+     ],
+     "shelves": [
+      "A-07"
+     ]
+    },
+    {
+     "id": "rod-retenedoras",
+     "name": "Retenedoras",
+     "fields": [
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "od",
+       "label": "Diámetro exterior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "thk",
+       "label": "Espesor",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "material",
+       "label": "Material",
+       "type": "text",
+       "req": false,
+       "placeholder": "NBR, FKM"
+      },
+      {
+       "key": "lip",
+       "label": "Tipo de sello",
+       "type": "text",
+       "req": false,
+       "placeholder": "Simple, doble labio"
+      }
+     ],
+     "shelves": [
+      "A-08"
+     ]
+    },
+    {
+     "id": "rod-orings",
+     "name": "O-rings",
+     "fields": [
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "cs",
+       "label": "Sección (grosor)",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "material",
+       "label": "Material",
+       "type": "text",
+       "req": false,
+       "placeholder": "NBR, Viton"
+      }
+     ]
+    },
+    {
+     "id": "rod-sellos",
+     "name": "Otros sellos",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Sello de válvula, sello de caja"
+      },
+      {
+       "key": "id",
+       "label": "Diámetro interior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "od",
+       "label": "Diámetro exterior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tornilleria",
+   "name": "Tornillería y fijaciones",
+   "examples": "Tornillos, tuercas, espárragos, clips y abrazaderas.",
+   "shelves": [
+    "A-10",
+    "A-12"
+   ],
+   "system": [
+    "mm",
+    "in"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "torn-tornillos",
+     "name": "Tornillos y pernos",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Perno de rueda, hexagonal, Allen"
+      },
+      {
+       "key": "d",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      },
+      {
+       "key": "pitch",
+       "label": "Paso de rosca",
+       "type": "measure",
+       "units": {
+        "mm": "mm",
+        "in": "hilos/pulg"
+       },
+       "req": true
+      },
+      {
+       "key": "anchor",
+       "label": "Cabeza / anclaje",
+       "type": "text",
+       "req": false,
+       "placeholder": "Hexagonal 17 mm, cónico"
+      },
+      {
+       "key": "grade",
+       "label": "Grado",
+       "type": "text",
+       "req": false,
+       "placeholder": "8.8, 10.9, grado 5"
+      }
+     ]
+    },
+    {
+     "id": "torn-tuercas",
+     "name": "Tuercas",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Hexagonal, de rueda, de seguridad"
+      },
+      {
+       "key": "d",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      },
+      {
+       "key": "pitch",
+       "label": "Paso de rosca",
+       "type": "measure",
+       "units": {
+        "mm": "mm",
+        "in": "hilos/pulg"
+       },
+       "req": true
+      },
+      {
+       "key": "hex",
+       "label": "Hexágono (llave)",
+       "type": "measure",
+       "units": "system",
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "torn-esparragos",
+     "name": "Espárragos",
+     "fields": [
+      {
+       "key": "d",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      },
+      {
+       "key": "pitch",
+       "label": "Paso de rosca",
+       "type": "measure",
+       "units": {
+        "mm": "mm",
+        "in": "hilos/pulg"
+       },
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "torn-clips",
+     "name": "Clips",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Tapicería, parachoques, guardafango"
+      },
+      {
+       "key": "hole",
+       "label": "Diámetro del agujero",
+       "type": "measure",
+       "units": "system",
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "torn-abrazaderas",
+     "name": "Abrazaderas",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": true,
+       "placeholder": "Sinfín, de oreja, de resorte"
+      },
+      {
+       "key": "min",
+       "label": "Diámetro mínimo",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      },
+      {
+       "key": "max",
+       "label": "Diámetro máximo",
+       "type": "measure",
+       "units": "system",
+       "req": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "filtros",
+   "name": "Filtros",
+   "examples": "Aceite, aire, combustible, cabina y transmisión.",
+   "shelves": [
+    "A-01",
+    "A-02"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "filtro-aceite",
+     "name": "Filtros de aceite",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo de filtro",
+       "type": "select",
+       "options": [
+        "Roscado",
+        "Cartucho"
+       ],
+       "req": true
+      },
+      {
+       "key": "od",
+       "label": "Diámetro exterior",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "h",
+       "label": "Altura",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "thread",
+       "label": "Rosca",
+       "type": "text",
+       "req": false,
+       "placeholder": "3/4-16 UNF, M20×1.5"
+      },
+      {
+       "key": "conn",
+       "label": "Conexión / junta",
+       "type": "text",
+       "req": false,
+       "placeholder": "Junta Ø 62 mm"
+      }
+     ],
+     "shelves": [
+      "A-01"
+     ]
+    },
+    {
+     "id": "filtro-aire",
+     "name": "Filtros de aire",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo de filtro",
+       "type": "select",
+       "options": [
+        "Panel",
+        "Redondo",
+        "Cónico"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "wid",
+       "label": "Ancho",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "h",
+       "label": "Alto",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-02"
+     ]
+    },
+    {
+     "id": "filtro-combustible",
+     "name": "Filtros de combustible",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo de filtro",
+       "type": "select",
+       "options": [
+        "En línea",
+        "Cartucho",
+        "Con separador de agua",
+        "Módulo de bomba"
+       ],
+       "req": true
+      },
+      {
+       "key": "od",
+       "label": "Diámetro",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "h",
+       "label": "Altura",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "conn",
+       "label": "Conexiones",
+       "type": "text",
+       "req": false,
+       "placeholder": "Entrada y salida de 8 mm"
+      }
+     ],
+     "shelves": [
+      "A-02"
+     ]
+    },
+    {
+     "id": "filtro-cabina",
+     "name": "Filtros de cabina",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo de filtro",
+       "type": "select",
+       "options": [
+        "Estándar",
+        "Carbón activado"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "wid",
+       "label": "Ancho",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "h",
+       "label": "Alto",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ],
+     "shelves": [
+      "A-02"
+     ]
+    },
+    {
+     "id": "filtro-transmision",
+     "name": "Filtros de transmisión",
+     "fields": [
+      {
+       "key": "type",
+       "label": "Tipo de filtro",
+       "type": "select",
+       "options": [
+        "Interno (cárter)",
+        "Externo roscado",
+        "Kit con empaque"
+       ],
+       "req": true
+      },
+      {
+       "key": "len",
+       "label": "Largo",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      },
+      {
+       "key": "wid",
+       "label": "Ancho",
+       "type": "measure",
+       "units": [
+        "mm"
+       ],
+       "req": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "carroceria",
+   "name": "Carrocería y accesorios",
+   "examples": "Espejos, maniguetas, cerraduras, escobillas y accesorios.",
+   "shelves": [
+    "A-12"
+   ],
+   "fields": [],
+   "subs": [
+    {
+     "id": "carr-espejos",
+     "name": "Espejos",
+     "fields": [
+      {
+       "key": "side",
+       "label": "Lado",
+       "type": "select",
+       "options": [
+        "Izquierdo",
+        "Derecho",
+        "Ambos lados",
+        "No aplica"
+       ],
+       "req": true
+      },
+      {
+       "key": "adj",
+       "label": "Ajuste",
+       "type": "select",
+       "options": [
+        "Manual",
+        "Eléctrico",
+        "Eléctrico con calefacción"
+       ],
+       "req": false
+      },
+      {
+       "key": "signal",
+       "label": "Direccional",
+       "type": "select",
+       "options": [
+        "Con direccional",
+        "Sin direccional"
+       ],
+       "req": false
+      }
+     ]
+    },
+    {
+     "id": "carr-maniguetas",
+     "name": "Maniguetas",
+     "fields": [
+      {
+       "key": "side",
+       "label": "Lado",
+       "type": "select",
+       "options": [
+        "Izquierdo",
+        "Derecho",
+        "Ambos lados",
+        "No aplica"
+       ],
+       "req": true
+      },
+      {
+       "key": "pos",
+       "label": "Posición",
+       "type": "select",
+       "options": [
+        "Delantera",
+        "Trasera",
+        "Delantera y trasera",
+        "No aplica"
+       ],
+       "req": true
+      },
+      {
+       "key": "where",
+       "label": "Ubicación",
+       "type": "select",
+       "options": [
+        "Exterior",
+        "Interior"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "carr-cerraduras",
+     "name": "Cerraduras",
+     "fields": [
+      {
+       "key": "side",
+       "label": "Lado",
+       "type": "select",
+       "options": [
+        "Izquierdo",
+        "Derecho",
+        "Ambos lados",
+        "No aplica"
+       ],
+       "req": true
+      },
+      {
+       "key": "pos",
+       "label": "Posición",
+       "type": "select",
+       "options": [
+        "Delantera",
+        "Trasera",
+        "Delantera y trasera",
+        "No aplica"
+       ],
+       "req": true
+      }
+     ]
+    },
+    {
+     "id": "carr-escobillas",
+     "name": "Escobillas (plumillas)",
+     "fields": [
+      {
+       "key": "len",
+       "label": "Longitud",
+       "type": "measure",
+       "units": [
+        "in",
+        "mm"
+       ],
+       "req": true
+      },
+      {
+       "key": "type",
+       "label": "Tipo",
+       "type": "select",
+       "options": [
+        "Convencional",
+        "Plana",
+        "Híbrida"
+       ],
+       "req": false
+      },
+      {
+       "key": "conn",
+       "label": "Conector",
+       "type": "text",
+       "req": false,
+       "placeholder": "Gancho J, botón"
+      }
+     ]
+    },
+    {
+     "id": "carr-accesorios",
+     "name": "Accesorios",
+     "fields": [
+      {
+       "key": "kind",
+       "label": "Tipo",
+       "type": "text",
+       "req": false,
+       "placeholder": "Alfombras, tapas, emblemas"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "vehicles": {
+  "Toyota": [
+   "Hilux",
+   "Corolla",
+   "Yaris",
+   "RAV4",
+   "Fortuner"
+  ],
+  "Hyundai": [
+   "Tucson",
+   "Accent",
+   "Santa Fe",
+   "Creta"
+  ],
+  "Kia": [
+   "Sportage",
+   "Rio",
+   "Picanto"
+  ],
+  "Nissan": [
+   "Frontier",
+   "Sentra",
+   "Kicks"
+  ],
+  "Mitsubishi": [
+   "L200",
+   "Montero Sport"
+  ],
+  "Suzuki": [
+   "Swift",
+   "Vitara"
+  ],
+  "Honda": [
+   "CR-V",
+   "Civic"
+  ],
+  "Mazda": [
+   "CX-5",
+   "BT-50"
+  ],
+  "Isuzu": [
+   "D-Max"
+  ],
+  "Chery": [
+   "Tiggo 2",
+   "Tiggo 7"
+  ],
+  "Geely": [
+   "Coolray"
+  ]
+ }
+}

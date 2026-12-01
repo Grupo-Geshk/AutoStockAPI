@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AutoStock.Api/AutoStock.Api.csproj" />
+    <Project Path="src/AutoStock.Application/AutoStock.Application.csproj" />
+    <Project Path="src/AutoStock.Domain/AutoStock.Domain.csproj" />
+    <Project Path="src/AutoStock.Infrastructure/AutoStock.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AutoStock.Domain.Tests/AutoStock.Domain.Tests.csproj" />
+    <Project Path="tests/AutoStock.Integration.Tests/AutoStock.Integration.Tests.csproj" />
+  </Folder>
+</Solution>
