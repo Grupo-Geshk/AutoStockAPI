@@ -214,6 +214,7 @@ public sealed class CountService(IAppDbContext db, StockEngine stock, InventoryS
         CountCause.ErrorRegistro => "Error de registro",
         CountCause.Robo => "Posible pérdida o robo",
         CountCause.Baja => "Baja",
+        CountCause.Venta => "Venta o entrega sin registrar",
         _ => "Sin identificar",
     };
 }

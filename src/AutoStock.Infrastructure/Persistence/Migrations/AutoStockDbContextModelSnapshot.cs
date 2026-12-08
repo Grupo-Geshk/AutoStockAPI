@@ -1807,7 +1807,7 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.ToTable("adjustments", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_adjustments_cause", "\"cause\" IN ('otra_ubicacion','danada','compra','devolucion','error_registro','robo','sin_identificar','baja')");
+                            t.HasCheckConstraint("ck_adjustments_cause", "\"cause\" IN ('otra_ubicacion','danada','compra','devolucion','error_registro','robo','sin_identificar','baja','venta')");
 
                             t.HasCheckConstraint("ck_adjustments_status", "\"status\" IN ('pendiente','aprobado','rechazado')");
 
@@ -1972,7 +1972,7 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.ToTable("cycle_count_lines", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_cycle_count_lines_cause", "\"cause\" IN ('otra_ubicacion','danada','compra','devolucion','error_registro','robo','sin_identificar','baja')");
+                            t.HasCheckConstraint("ck_cycle_count_lines_cause", "\"cause\" IN ('otra_ubicacion','danada','compra','devolucion','error_registro','robo','sin_identificar','baja','venta')");
 
                             t.HasCheckConstraint("ck_cycle_count_lines_zone", "\"zone\" IN ('a','b','c')");
                         });

@@ -236,7 +236,7 @@ public sealed class StockMovement
 
 public enum CountStatus { EnCurso, Cerrado }
 
-public enum CountCause { OtraUbicacion, Danada, Compra, Devolucion, ErrorRegistro, Robo, SinIdentificar, Baja }
+public enum CountCause { OtraUbicacion, Danada, Compra, Devolucion, ErrorRegistro, Robo, SinIdentificar, Baja, Venta }
 
 /// <summary>Conteo por estante, ciego si se pide: quien cuenta no ve lo que dice el sistema.</summary>
 public sealed class CycleCount : Entity, IAudited

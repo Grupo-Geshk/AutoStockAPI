@@ -109,19 +109,26 @@ public static class Endpoints
 
     // ---- Documentos públicos (enlace que recibe el cliente) -----------------------------------
 
+    // Se muestra en la página (inline) salvo que se pida descargar; el nombre del archivo va igual
+    private static IResult PdfResult(HttpContext http, byte[] pdf, string number, bool download)
+    {
+        http.Response.Headers.ContentDisposition = $"{(download ? "attachment" : "inline")}; filename=\"{number}.pdf\"";
+        return Results.File(pdf, "application/pdf");
+    }
+
     private static void MapPublic(RouteGroupBuilder g)
     {
         g.MapGet("/quotes/{token}", (string token, bool? preview, PublicDocuments s, CancellationToken ct) => s.QuoteAsync(token, preview == true, ct));
-        g.MapGet("/quotes/{token}/pdf", async (string token, bool? preview, PublicDocuments s, CancellationToken ct) =>
+        g.MapGet("/quotes/{token}/pdf", async (string token, bool? preview, bool? download, PublicDocuments s, HttpContext http, CancellationToken ct) =>
         {
             var sheet = await s.QuoteAsync(token, preview == true, ct);
-            return Results.File(s.Pdf(sheet), "application/pdf", $"{sheet.Number}.pdf");
+            return PdfResult(http, s.Pdf(sheet), sheet.Number, download == true);
         });
         g.MapGet("/invoices/{token}", (string token, bool? preview, PublicDocuments s, CancellationToken ct) => s.InvoiceAsync(token, preview == true, ct));
-        g.MapGet("/invoices/{token}/pdf", async (string token, bool? preview, PublicDocuments s, CancellationToken ct) =>
+        g.MapGet("/invoices/{token}/pdf", async (string token, bool? preview, bool? download, PublicDocuments s, HttpContext http, CancellationToken ct) =>
         {
             var sheet = await s.InvoiceAsync(token, preview == true, ct);
-            return Results.File(s.Pdf(sheet), "application/pdf", $"{sheet.Number}.pdf");
+            return PdfResult(http, s.Pdf(sheet), sheet.Number, download == true);
         });
     }
 
@@ -161,6 +168,7 @@ public static class Endpoints
 
         g.MapGet("/products", (CatalogService s, string? q, string? category, bool? all, int? skip, int? take, CancellationToken ct) =>
             s.SearchAsync(q, category, all != true, skip ?? 0, take ?? 50, ct));
+        g.MapGet("/products/full", (CatalogService s, CancellationToken ct) => s.AllAsync(ct));
         g.MapGet("/products/{id:guid}", (Guid id, CatalogService s, CancellationToken ct) => s.GetAsync(id, ct));
         g.MapPost("/products", (ProductInput input, CatalogService s, CancellationToken ct) => s.CreateAsync(input, ct)).Idempotent();
         g.MapPut("/products/{id:guid}", (Guid id, ProductInput input, CatalogService s, CancellationToken ct) => s.UpdateAsync(id, input, ct));
@@ -187,6 +195,7 @@ public static class Endpoints
 
     private static void MapInventory(RouteGroupBuilder g)
     {
+        g.MapGet("/stock", (InventoryService s, CancellationToken ct) => s.AllStockAsync(ct));
         g.MapGet("/stock/{productId:guid}", (Guid productId, InventoryService s, CancellationToken ct) => s.GetStockAsync(productId, ct));
         g.MapGet("/movements", (InventoryService s, Guid? productId, string? reference, int? skip, int? take, CancellationToken ct) =>
             s.MovementsAsync(productId, reference, skip ?? 0, take ?? 100, ct));
@@ -230,6 +239,7 @@ public static class Endpoints
     private static void MapSales(RouteGroupBuilder g)
     {
         g.MapGet("", (SalesService s, SaleStatus? status, string? q, int? skip, int? take, CancellationToken ct) => s.ListAsync(status, q, skip ?? 0, take ?? 50, ct));
+        g.MapGet("/full", (SalesService s, int? days, CancellationToken ct) => s.FullListAsync(days ?? 120, ct));
         g.MapGet("/{id:guid}", (Guid id, SalesService s, CancellationToken ct) => s.GetAsync(id, ct));
         g.MapPost("", (SaveQuoteInput input, SalesService s, CancellationToken ct) => s.CreateAsync(input, ct)).Idempotent();
         g.MapPut("/{id:guid}", (Guid id, SaveQuoteInput input, SalesService s, CancellationToken ct) => s.UpdateAsync(id, input, ct));

@@ -60,6 +60,19 @@ public sealed class SalesService(IAppDbContext db, StockEngine stock, IUnitOfWor
             s.SellerName, s.CreatedAt, s.Total, s.Paid, PayStage(s)))], total, skip, take);
     }
 
+    /// <summary>Ventas y cotizaciones completas (con líneas y pagos) de los últimos días, más todas las abiertas.</summary>
+    public async Task<List<SaleDto>> FullListAsync(int days, CancellationToken ct)
+    {
+        Guard.Require(me, Permission.Vender);
+        var since = clock.Now.AddDays(-Math.Clamp(days, 1, 730));
+        var open = new[] { SaleStatus.PrecioPorAutorizar, SaleStatus.Borrador, SaleStatus.Enviada, SaleStatus.Aprobada };
+        var rows = await db.Sales.AsNoTracking().Include(s => s.Lines).Include(s => s.Payments).Include(s => s.Sends).Include(s => s.Invoice).AsSplitQuery()
+            .Where(s => s.CreatedAt >= since || open.Contains(s.Status)).OrderByDescending(s => s.CreatedAt).ToListAsync(ct);
+        var list = new List<SaleDto>(rows.Count);
+        foreach (var s in rows) list.Add(await ToDtoAsync(s, ct));
+        return list;
+    }
+
     public async Task<SaleDto> GetAsync(Guid id, CancellationToken ct)
     {
         Guard.Require(me, Permission.Vender);

@@ -143,7 +143,22 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
             .FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw Rule.NotFound("pieza", "No existe esa pieza.");
         var siblings = await db.Products.AsNoTracking().Where(x => x.FamilyCode == p.FamilyCode && x.Id != p.Id).ToListAsync(ct);
         var stock = await AvailabilityAsync([p.Id, .. siblings.Select(s => s.Id)], ct);
+        return ToDto(p, stock, me.Can(Permission.VerCostos), [.. siblings.Select(s => ToItem(s, stock, null))]);
+    }
+
+    /// <summary>Todas las fichas completas de una vez (la app las carga al abrir).</summary>
+    public async Task<List<ProductDto>> AllAsync(CancellationToken ct)
+    {
+        Guard.Require(me, Permission.Catalogo);
+        var ps = await db.Products.AsNoTracking().Include(x => x.Codes).Include(x => x.Suppliers).Include(x => x.Compatibilities).AsSplitQuery()
+            .OrderBy(x => x.Key).ToListAsync(ct);
+        var stock = await AvailabilityAsync([.. ps.Select(x => x.Id)], ct);
         var costs = me.Can(Permission.VerCostos);
+        return [.. ps.Select(p => ToDto(p, stock, costs, []))];
+    }
+
+    private static ProductDto ToDto(Product p, Dictionary<Guid, Availability> stock, bool costs, List<ProductListItem> siblings)
+    {
         return new ProductDto(p.Id, p.Key, p.FamilyCode, p.Name, p.Brand, p.BrandPending, p.CategoryId, p.SubcategoryId, p.SaleUnit, p.TrackUnits, p.UnitSystem, p.Barcode,
             costs ? p.Cost : null, p.Price, p.MinQty, p.Status, p.IsSpecial, p.OemPending, p.Note, p.Location, p.LastCountAt,
             JsonDocument.Parse(p.SpecsJson).RootElement.Clone(),
@@ -151,7 +166,7 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
             [.. p.Suppliers.Select(s => s.SupplierId)],
             [.. p.Compatibilities.OrderBy(c => c.Make).ThenBy(c => c.Model).Select(ToDto)],
             stock.GetValueOrDefault(p.Id) ?? new Availability(0, 0, 0, 0, 0, p.MinQty > 0),
-            [.. siblings.Select(s => ToItem(s, stock, null))]);
+            siblings);
     }
 
     /// <summary>Existencias de varias piezas: físico por zona, disponible para mostrador y para el Taller.</summary>

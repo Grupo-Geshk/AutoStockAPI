@@ -15,7 +15,7 @@ namespace AutoStock.Application.Inventory;
 
 public sealed record PlaceDto(string Code, ZoneCode Zone, decimal Qty);
 public sealed record LotDto(Guid Id, string Number, LotOrigin Origin, DateTimeOffset ReceivedAt, string ReceivedBy, decimal? UnitCost, decimal QtyIn,
-    string? SourceRef, string? DeliveredBy, string? SupplierInvoice, int? PackSize, List<PlaceDto> Places);
+    string? SourceRef, string? DeliveredBy, string? SupplierInvoice, int? PackSize, List<PlaceDto> Places, Guid? PurchaseOrderId = null, Guid? SupplierId = null);
 public sealed record UnitDto(Guid Id, string Code, string Lot, string? Location, ZoneCode? Zone, UnitStatus Status, PackState Pack, string? Serial, string? ClaimReason, string? OutRef);
 public sealed record ReservationDto(Guid Id, ReservationKind Kind, decimal Qty, string SourceRef, DateTimeOffset CreatedAt, DateTimeOffset? ExpiresAt);
 public sealed record StockDto(Guid ProductId, string Key, decimal A, decimal B, decimal C, decimal ReservedSales, decimal ReservedWorkshop,
@@ -44,7 +44,24 @@ public sealed class InventoryService(IAppDbContext db, StockEngine stock, IUnitO
     {
         Guard.Require(me, Permission.Catalogo);
         var s = await stock.LoadAsync(productId, ct, lockRow: false);
+        return ToStockDto(s, me.Can(Permission.VerCostos));
+    }
+
+    /// <summary>Existencias de todas las piezas de una vez (la app las carga al abrir).</summary>
+    public async Task<List<StockDto>> AllStockAsync(CancellationToken ct)
+    {
+        Guard.Require(me, Permission.Catalogo);
         var costs = me.Can(Permission.VerCostos);
+        var products = await db.Products.AsNoTracking().OrderBy(p => p.Key).ToListAsync(ct);
+        var lots = (await db.Lots.AsNoTracking().Include(l => l.Places).Where(l => l.Places.Any(p => p.Qty > 0))
+            .OrderBy(l => l.ReceivedAt).ThenBy(l => l.Number).ToListAsync(ct)).ToLookup(l => l.ProductId);
+        var units = (await db.Units.AsNoTracking().Where(u => u.Status == UnitStatus.EnBodega).OrderBy(u => u.N).ToListAsync(ct)).ToLookup(u => u.ProductId);
+        var res = (await db.Reservations.AsNoTracking().Where(r => r.ReleasedAt == null).ToListAsync(ct)).ToLookup(r => r.ProductId);
+        return [.. products.Select(p => ToStockDto(new StockState { Product = p, Lots = [.. lots[p.Id]], Units = [.. units[p.Id]], Reservations = [.. res[p.Id]] }, costs))];
+    }
+
+    private static StockDto ToStockDto(StockState s, bool costs)
+    {
         var lotNumbers = s.Lots.ToDictionary(l => l.Id, l => l.Number);
         return new StockDto(s.Product.Id, s.Product.Key, s.OnHand(ZoneCode.A), s.OnHand(ZoneCode.B), s.OnHand(ZoneCode.C),
             s.Reserved(ReservationKind.Venta), s.Reserved(ReservationKind.Taller), s.AvailableCounter, s.AvailableWorkshop, s.Product.MinQty,
@@ -55,7 +72,7 @@ public sealed class InventoryService(IAppDbContext db, StockEngine stock, IUnitO
     }
 
     public static LotDto ToDto(Lot l, bool costs) => new(l.Id, l.Number, l.Origin, l.ReceivedAt, l.ReceivedByName, costs ? l.UnitCost : null, l.QtyIn,
-        l.SourceRef, l.DeliveredBy, l.SupplierInvoice, l.PackSize, [.. l.Places.Where(p => p.Qty > 0).Select(p => new PlaceDto(p.Code, p.Zone, p.Qty))]);
+        l.SourceRef, l.DeliveredBy, l.SupplierInvoice, l.PackSize, [.. l.Places.Where(p => p.Qty > 0).Select(p => new PlaceDto(p.Code, p.Zone, p.Qty))], l.PurchaseOrderId, l.SupplierId);
 
     public async Task<Page<MovementDto>> MovementsAsync(Guid? productId, string? reference, int skip, int take, CancellationToken ct)
     {

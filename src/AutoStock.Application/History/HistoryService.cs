@@ -67,8 +67,9 @@ public sealed class DashboardService(IAppDbContext db, Catalog.CatalogService ca
     {
         Guard.Require(me, Permission.VerCostos);
         var localNow = TimeZoneInfo.ConvertTime(clock.Now, Panama);
-        var todayStart = new DateTimeOffset(localNow.Date, localNow.Offset);
-        var monthStart = new DateTimeOffset(new DateTime(localNow.Year, localNow.Month, 1), localNow.Offset);
+        // PostgreSQL (timestamptz) solo acepta UTC: el inicio del día de Panamá se pasa a UTC
+        var todayStart = new DateTimeOffset(localNow.Date, localNow.Offset).ToUniversalTime();
+        var monthStart = new DateTimeOffset(new DateTime(localNow.Year, localNow.Month, 1), localNow.Offset).ToUniversalTime();
         var since = todayStart.AddDays(-29);
 
         var sold = await db.Sales.AsNoTracking().Include(s => s.Lines)

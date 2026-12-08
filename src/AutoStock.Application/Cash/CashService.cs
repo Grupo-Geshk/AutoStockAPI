@@ -19,7 +19,8 @@ public sealed record ExpenseInput(string Concept, string Category, ExpenseArea A
 public sealed record LedgerItem(DateTimeOffset At, string Kind, string Label, PaymentMethod Method, decimal Amount, bool In, bool Verified, string? Ref, string By);
 public sealed record CashSessionDto(Guid Id, string Number, CashSessionStatus Status, string OpenedBy, DateTimeOffset OpenedAt, decimal OpeningTotal, decimal? OpeningExpectedFrom,
     string? OpeningNote, Dictionary<PaymentMethod, decimal> Expected, Dictionary<PaymentMethod, decimal>? Counted, decimal? Difference, decimal? LeftInDrawer, decimal? Deposit,
-    string? ClosedBy, DateTimeOffset? ClosedAt, string? CloseNote, CashReview? Review, string? ReviewedBy, string? ReviewNote, int PendingVerification, bool OverCap, List<LedgerItem> Ledger);
+    string? ClosedBy, DateTimeOffset? ClosedAt, string? CloseNote, CashReview? Review, string? ReviewedBy, string? ReviewNote, int PendingVerification, bool OverCap, List<LedgerItem> Ledger,
+    List<CashMoveDto>? Moves = null);
 public sealed record CashMoveDto(Guid Id, string Number, CashMoveType Type, PaymentMethod Method, decimal Amount, string Reason, string? Ref, string By, DateTimeOffset At, CashMoveStatus Status);
 public sealed record ExpenseDto(Guid Id, string Number, string Concept, string Category, ExpenseArea Area, decimal SharePct, decimal Amount, ExpenseStatus Status,
     string RequestedBy, DateTimeOffset RequestedAt, string? DecidedBy, string? DecisionNote, DateTimeOffset? PaidAt);
@@ -165,7 +166,8 @@ public sealed class CashService(IAppDbContext db, IUnitOfWork uow, ISequenceServ
         var (expected, ledger, pending) = s.IsOpen ? await ExpectedAsync(s, ct) : (Json.Read<Dictionary<PaymentMethod, decimal>>(s.ExpectedJson) ?? [], (await ExpectedAsync(s, ct)).Ledger, 0);
         return new CashSessionDto(s.Id, s.Number, s.Status, s.OpenedByName, s.OpenedAt, s.OpeningTotal, s.OpeningExpectedFrom, s.OpeningNote, expected,
             Json.Read<Dictionary<PaymentMethod, decimal>>(s.CountedJson), s.Difference, s.LeftInDrawer, s.Deposit, s.Closed?.ByName, s.Closed?.At, s.CloseNote,
-            s.Review, s.Reviewed?.ByName, s.ReviewNote, pending, s.IsOpen && expected.GetValueOrDefault(PaymentMethod.Efectivo) > rules.CashCap, ledger);
+            s.Review, s.Reviewed?.ByName, s.ReviewNote, pending, s.IsOpen && expected.GetValueOrDefault(PaymentMethod.Efectivo) > rules.CashCap, ledger,
+            [.. (await db.CashMoves.AsNoTracking().Where(m => m.SessionId == s.Id).OrderBy(m => m.At).ToListAsync(ct)).Select(ToDto)]);
     }
 
     private static CashMoveDto ToDto(CashMove m) => new(m.Id, m.Number, m.Type, m.Method, m.Amount, m.Reason, m.Ref, m.ByName, m.At, m.Status);
