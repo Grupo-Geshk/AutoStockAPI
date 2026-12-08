@@ -102,22 +102,28 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
     }, ct);
 
     /// <summary>Refresh rotativo: el token usado se revoca y se entrega uno nuevo.</summary>
-    public Task<AuthResult> RefreshAsync(string refreshToken, string? ip, string? userAgent, CancellationToken ct) => uow.InTransactionAsync(async () =>
+    public async Task<AuthResult> RefreshAsync(string refreshToken, string? ip, string? userAgent, CancellationToken ct) =>
+        // null = posible robo: el cierre de sesiones ya quedó guardado y recién ahí se rechaza (un throw adentro lo desharía)
+        await RotateAsync(refreshToken, ip, userAgent, ct) ?? throw new BusinessRuleException("auth.sesion", "La sesión venció. Vuelve a entrar.", 401);
+
+    private Task<AuthResult?> RotateAsync(string refreshToken, string? ip, string? userAgent, CancellationToken ct) => uow.InTransactionAsync<AuthResult?>(async () =>
     {
         var now = clock.Now;
         var hash = tokens.Hash(refreshToken);
         var session = await db.Sessions.FirstOrDefaultAsync(s => s.RefreshHash == hash, ct);
         var invalid = new BusinessRuleException("auth.sesion", "La sesión venció. Vuelve a entrar.", 401);
         if (session is null) throw invalid;
-        if (!session.IsActive(now))
+        // Mismo refresh casi a la vez (dos pestañas, recargar a media renovación): sesión hermana
+        var concurrent = !session.IsActive(now) && session.InRotationGrace(now);
+        if (!session.IsActive(now) && !concurrent)
         {
-            // Un refresh ya usado que vuelve a aparecer: posible robo. Se cierran todas sus sesiones.
-            if (session.RevokedAt is not null)
+            // Un refresh ya cambiado que vuelve a aparecer fuera del margen: posible robo. Se cierran todas sus sesiones.
+            if (session.RotatedAt is not null)
                 await db.Sessions.Where(s => s.PrincipalId == session.PrincipalId && s.RevokedAt == null).ForEachAsync(s => s.Revoke(now), ct);
             await db.SaveChangesAsync(ct);
-            throw invalid;
+            return null;
         }
-        session.Revoke(now);
+        session.Rotate(now);
         AuthResult result;
         if (session.PrincipalType == PrincipalType.User)
         {

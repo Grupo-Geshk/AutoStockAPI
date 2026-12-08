@@ -189,11 +189,26 @@ public sealed class Session : Entity
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset ExpiresAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
+    /// <summary>Cuándo se cambió por un refresh nuevo (distinto de cerrar sesión).</summary>
+    public DateTimeOffset? RotatedAt { get; private set; }
     public string? Ip { get; private set; }
     public string? UserAgent { get; private set; }
 
+    /// <summary>
+    /// Margen para peticiones simultáneas: dos pestañas, o recargar mientras se renovaba, mandan el
+    /// mismo refresh casi a la vez. Dentro de este margen no se toma como robo.
+    /// </summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
+
     public bool IsActive(DateTimeOffset now) => RevokedAt is null && ExpiresAt > now;
     public void Revoke(DateTimeOffset now) => RevokedAt ??= now;
+    public void Rotate(DateTimeOffset now)
+    {
+        if (RevokedAt is not null) return;
+        RevokedAt = now;
+        RotatedAt = now;
+    }
+    public bool InRotationGrace(DateTimeOffset now) => RotatedAt is { } r && now - r <= RotationGrace && ExpiresAt > now;
 }
 
 /// <summary>Código de 6 dígitos por correo (segundo paso del inicio de sesión).</summary>

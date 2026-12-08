@@ -92,11 +92,25 @@ public sealed class MoreFlowsTests(ApiFixture api)
         var trusted = await http.PostOk<AuthResult>("/api/auth/login", new LoginInput(u.Email, "Clave-segura-123", step2.DeviceToken), idempotent: false);
         Assert.False(trusted.MfaRequired);
 
-        // Refresh rotativo: el primero sirve una vez; reusarlo cierra todo
+        // Refresh rotativo. Dos pestañas que renuevan a la vez con el mismo refresh: ambas siguen
         var renewed = await http.PostOk<AuthResult>("/api/auth/refresh", new RefreshBody(refresh), idempotent: false);
         Assert.NotNull(renewed.AccessToken);
-        var reused = await http.PostAsJsonAsync("/api/auth/refresh", new RefreshBody(refresh), Ct);
-        Assert.Equal(HttpStatusCode.Unauthorized, reused.StatusCode);
+        var sameMoment = await http.PostOk<AuthResult>("/api/auth/refresh", new RefreshBody(refresh), idempotent: false);
+        Assert.NotNull(sameMoment.AccessToken);
+
+        // Fuera del margen, el refresh viejo es un posible robo: se rechaza y se cierran todas las sesiones
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
+            await db.Database.ExecuteSqlAsync($"UPDATE identity.sessions SET rotated_at = rotated_at - interval '5 minutes' WHERE principal_id = {u.Id} AND rotated_at IS NOT NULL", Ct);
+        }
+        var stolen = await http.PostAsJsonAsync("/api/auth/refresh", new RefreshBody(refresh), Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, stolen.StatusCode);
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
+            Assert.False(await db.Sessions.AnyAsync(s => s.PrincipalId == u.Id && s.RevokedAt == null, Ct));
+        }
     }
 
     [Fact]
