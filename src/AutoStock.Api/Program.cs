@@ -147,27 +147,33 @@ public partial class Program;
 internal static class Bootstrap
 {
     /// <summary>
-    /// Primera cuenta de Administrador (ADMIN_EMAIL + ADMIN_NAME) si todavía no hay ninguna: recibe el
-    /// enlace por correo para crear su contraseña.
+    /// Primera cuenta de Administrador (ADMIN_EMAIL + ADMIN_NAME) si todavía no hay ninguna. Mientras esa
+    /// cuenta no tenga contraseña, cada arranque le genera un enlace nuevo (correo y log) para crearla.
     /// </summary>
     public static async Task EnsureFirstAdminAsync(IServiceProvider sp, IConfiguration config)
     {
-        var email = config["ADMIN_EMAIL"];
+        var email = config["ADMIN_EMAIL"]?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(email)) return;
         var db = sp.GetRequiredService<AutoStockDbContext>();
-        if (await db.Users.AnyAsync()) return;
         var clock = sp.GetRequiredService<IClock>();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+        if (user is null)
+        {
+            if (await db.Users.AnyAsync()) return;
+            user = new AutoStock.Domain.Identity.User(config["ADMIN_NAME"] ?? "Administrador", email,
+                AutoStock.Domain.Identity.Role.Admin, null, null, clock.Now);
+            db.Users.Add(user);
+        }
+        else if (user.PasswordHash is not null) return;
         var tokens = sp.GetRequiredService<ITokenService>();
-        var mail = sp.GetRequiredService<IEmailSender>();
         var options = sp.GetRequiredService<AppOptions>();
-        var user = new AutoStock.Domain.Identity.User(config["ADMIN_NAME"] ?? "Administrador", email.Trim().ToLowerInvariant(),
-            AutoStock.Domain.Identity.Role.Admin, null, null, clock.Now);
-        db.Users.Add(user);
         var token = tokens.NewOpaqueToken();
         db.PasswordResets.Add(new AutoStock.Domain.Identity.PasswordReset(user.Id, tokens.Hash(token), clock.Now, TimeSpan.FromHours(72), AutoStock.Domain.Common.Actor.System));
         await db.SaveChangesAsync();
         var link = $"{options.PublicBaseUrl.TrimEnd('/')}/clave?token={Uri.EscapeDataString(token)}";
-        await mail.SendAsync(user.Email, "Tu cuenta de Auto Stock",
+        sp.GetRequiredService<ILoggerFactory>().CreateLogger("Bootstrap")
+            .LogWarning("ENLACE-ADMIN {Email} (vence en 72 h): {Link}", user.Email, link);
+        await sp.GetRequiredService<IEmailSender>().SendAsync(user.Email, "Tu cuenta de Auto Stock",
             $"<p>Crea tu contraseña de Administrador aquí (vence en 72 horas):</p><p><a href=\"{link}\">{link}</a></p>");
     }
 }
