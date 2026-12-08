@@ -150,7 +150,12 @@ public sealed class PlatformService(IAppDbContext db, IUnitOfWork uow, IPassword
         var now = clock.Now;
         if (patch.Email is { } email && email.Trim().ToLowerInvariant() != u.Email)
             Rule.Ensure(!await identity.EmailTakenAsync(CheckEmail(email), u.Id, ct), "usuario.duplicado", "Ya hay una cuenta con ese correo.");
-        u.UpdateProfile(patch.FullName ?? u.FullName, patch.Phone ?? u.Phone, patch.Title ?? u.Title, patch.Email ?? u.Email);
+        static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+        var before = $"{u.FullName} ({u.Email})";
+        if (patch.FullName is not null) Rule.Ensure(!string.IsNullOrWhiteSpace(patch.FullName), "usuario.nombre", "Escribe el nombre.");
+        u.UpdateProfile(patch.FullName ?? u.FullName, patch.Phone is null ? u.Phone : Clean(patch.Phone), patch.Title is null ? u.Title : Clean(patch.Title), patch.Email ?? u.Email);
+        if (before != $"{u.FullName} ({u.Email})")
+            db.Log(me, now, "Usuarios", "editar", nameof(User), u.Id.ToString(), u.Email, $"Soporte cambió los datos de {before} a {u.FullName} ({u.Email}).");
 
         var losesAdmin = u.Role == Role.Admin && u.IsActive && ((patch.Role is { } r && r != Role.Admin) || patch.Active == false);
         if (losesAdmin)
@@ -179,6 +184,24 @@ public sealed class PlatformService(IAppDbContext db, IUnitOfWork uow, IPassword
             await db.Sessions.Where(s => s.PrincipalId == u.Id && s.RevokedAt == null).ForEachAsync(s => s.Revoke(now), ct);
         await db.SaveChangesAsync(ct);
         return IdentityService.ToDto(u);
+    }, ct);
+
+    public Task DeleteUserAsync(Guid tenantId, Guid userId, CancellationToken ct) => uow.InTransactionAsync(async () =>
+    {
+        await EnterAsync(tenantId, ct);
+        var u = await db.Users.FirstOrDefaultAsync(x => x.Id == userId, ct) ?? throw Rule.NotFound("usuario", "No existe esa cuenta en este autorepuesto.");
+        if (u.Role == Role.Admin && u.IsActive)
+            Rule.Ensure(await db.Users.CountAsync(x => x.Role == Role.Admin && x.IsActive && x.Id != u.Id, ct) > 0, "usuario.ultimo_admin",
+                "Tiene que quedar al menos un Administrador activo en el autorepuesto.");
+        // Sus registros (ventas, historial…) guardan el nombre, así que se pueden borrar sus accesos y la cuenta
+        await db.Sessions.Where(x => x.PrincipalId == u.Id).ExecuteDeleteAsync(ct);
+        await db.LoginOtps.Where(x => x.PrincipalId == u.Id).ExecuteDeleteAsync(ct);
+        await db.TrustedDevices.Where(x => x.PrincipalId == u.Id).ExecuteDeleteAsync(ct);
+        await db.PasswordResets.Where(x => x.UserId == u.Id).ExecuteDeleteAsync(ct);
+        db.Users.Remove(u);
+        db.Log(me, clock.Now, "Usuarios", "baja", nameof(User), u.Id.ToString(), u.Email, $"Soporte eliminó la cuenta de {u.FullName} ({u.Email}).");
+        await db.SaveChangesAsync(ct);
+        return true;
     }, ct);
 
     private async Task EnterAsync(Guid tenantId, CancellationToken ct)

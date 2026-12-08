@@ -73,6 +73,11 @@ public static class Endpoints
         g.MapPost("/tenants/{id:guid}/users", (Guid id, PlatformUserInput input, PlatformService s, CancellationToken ct) => s.CreateUserAsync(id, input, ct));
         g.MapPatch("/tenants/{id:guid}/users/{userId:guid}", (Guid id, Guid userId, PlatformUserPatch patch, PlatformService s, CancellationToken ct) =>
             s.UpdateUserAsync(id, userId, patch, ct));
+        g.MapDelete("/tenants/{id:guid}/users/{userId:guid}", async (Guid id, Guid userId, PlatformService s, CancellationToken ct) =>
+        {
+            await s.DeleteUserAsync(id, userId, ct);
+            return Results.NoContent();
+        });
     }
 
     // ---- Sesión ---------------------------------------------------------------------------

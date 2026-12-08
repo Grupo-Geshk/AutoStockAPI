@@ -41,7 +41,15 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
         var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Email == mail, ct);
         // Mismo mensaje si el correo no existe o la clave falla (no revela qué cuentas hay)
         var invalid = new BusinessRuleException("auth.invalido", "Correo o contraseña incorrectos.", 401);
-        if (user is null || !user.IsActive || user.PasswordHash is null) throw invalid;
+        if (user is null)
+        {
+            // La cuenta del panel de control no entra por aquí: con su contraseña correcta se le indica dónde entrar
+            var support = await db.SupportAccounts.FirstOrDefaultAsync(a => a.Email == mail, ct);
+            if (support is not null && support.IsActive && hasher.Verify(support.PasswordHash, input.Password))
+                throw new BusinessRuleException("auth.es_soporte", "Esa es la cuenta del panel de control. Entra en /control.", 401);
+            throw invalid;
+        }
+        if (!user.IsActive || user.PasswordHash is null) throw invalid;
         // Los intentos fallidos se guardan en el local de la persona
         tenants.Use(db.TenantOf(user));
         Rule.Ensure(!user.IsLocked(now), "auth.bloqueada", "Demasiados intentos. Prueba de nuevo en 15 minutos.");
