@@ -6,6 +6,7 @@ using AutoStock.Domain.Clients;
 using AutoStock.Domain.Common;
 using AutoStock.Domain.Identity;
 using AutoStock.Domain.Inventory;
+using AutoStock.Domain.Platform;
 using AutoStock.Domain.Purchasing;
 using AutoStock.Domain.Returns;
 using AutoStock.Domain.Sales;
@@ -19,6 +20,7 @@ namespace AutoStock.Application.Abstractions;
 /// <summary>La base de datos vista desde los casos de uso. La implementa Infrastructure (EF Core + PostgreSQL).</summary>
 public interface IAppDbContext
 {
+    DbSet<Tenant> Tenants { get; }
     DbSet<User> Users { get; }
     DbSet<SupportAccount> SupportAccounts { get; }
     DbSet<Session> Sessions { get; }
@@ -85,6 +87,26 @@ public interface IAppDbContext
 
     DatabaseFacade Database { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);
+
+    /// <summary>Local al que pertenece una fila ya cargada (columna tenant_id).</summary>
+    Guid TenantOf(object entity);
+}
+
+/// <summary>
+/// Local (tenant) de la petición. Sale del token de la persona; los procesos sin sesión (enlaces
+/// públicos, tareas programadas, el panel de control) lo fijan con Use. Todas las consultas se
+/// filtran por él y cada fila nueva lo recibe al guardarse.
+/// </summary>
+public interface ITenantContext
+{
+    Guid? TenantId { get; }
+    void Use(Guid tenantId);
+}
+
+/// <summary>Datos iniciales de un local (configuración, zonas, numeración, categorías). Solo agrega lo que falta.</summary>
+public interface ITenantSeeder
+{
+    Task SeedTenantAsync(CancellationToken ct = default);
 }
 
 public interface IClock
@@ -124,7 +146,7 @@ public interface IPasswordHasher
 
 public interface ITokenService
 {
-    string CreateAccessToken(Guid principalId, PrincipalType type, string name, string? email, Role? role, string securityStamp);
+    string CreateAccessToken(Guid principalId, PrincipalType type, string name, string? email, Role? role, string securityStamp, Guid? tenantId);
     TimeSpan AccessLifetime { get; }
     TimeSpan RefreshLifetime { get; }
     /// <summary>Token aleatorio de 32 bytes en base64url.</summary>

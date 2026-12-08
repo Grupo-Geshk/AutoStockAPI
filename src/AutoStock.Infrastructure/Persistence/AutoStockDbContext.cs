@@ -8,12 +8,14 @@ using AutoStock.Domain.Clients;
 using AutoStock.Domain.Common;
 using AutoStock.Domain.Identity;
 using AutoStock.Domain.Inventory;
+using AutoStock.Domain.Platform;
 using AutoStock.Domain.Purchasing;
 using AutoStock.Domain.Returns;
 using AutoStock.Domain.Sales;
 using AutoStock.Domain.Settings;
 using AutoStock.Domain.Workshop;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -23,8 +25,34 @@ namespace AutoStock.Infrastructure.Persistence;
 /// Base de datos de Auto Stock (PostgreSQL). Un esquema por módulo, nombres en snake_case,
 /// estados como texto con CHECK, dinero en numeric(12,2) y cantidades en numeric(12,3).
 /// </summary>
-public sealed class AutoStockDbContext(DbContextOptions<AutoStockDbContext> options) : DbContext(options), IAppDbContext
+public sealed class AutoStockDbContext : DbContext, IAppDbContext
 {
+    private readonly ITenantContext? tenant;
+
+    public AutoStockDbContext(DbContextOptions<AutoStockDbContext> options, ITenantContext? tenant = null) : base(options)
+    {
+        this.tenant = tenant;
+        ChangeTracker.Tracked += (_, e) => { if (!e.FromQuery && e.Entry.State == EntityState.Added) StampTenant(e.Entry); };
+        ChangeTracker.StateChanged += (_, e) => { if (e.NewState == EntityState.Added) StampTenant(e.Entry); };
+        SavingChanges += (_, _) =>
+        {
+            foreach (var x in ChangeTracker.Entries().Where(x => x.State == EntityState.Added)) StampTenant(x);
+        };
+    }
+
+    /// <summary>Cada fila nueva del negocio recibe el local de la petición. Sin local no se puede guardar.</summary>
+    private void StampTenant(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+    {
+        if (!IsTenantOwned(entry.Metadata)) return;
+        var prop = entry.Property(TenantColumn);
+        if (prop.CurrentValue is Guid g && g != Guid.Empty) return;
+        var id = CurrentTenantId;
+        if (id != Guid.Empty) prop.CurrentValue = entry.Metadata.ClrType == typeof(AuditEntry) ? (Guid?)id : id;
+        else if (entry.Metadata.ClrType != typeof(AuditEntry))
+            throw new InvalidOperationException($"No hay local (tenant) para guardar {entry.Metadata.ClrType.Name}.");
+    }
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<User> Users => Set<User>();
     public DbSet<SupportAccount> SupportAccounts => Set<SupportAccount>();
     public DbSet<Session> Sessions => Set<Session>();
@@ -102,7 +130,72 @@ public sealed class AutoStockDbContext(DbContextOptions<AutoStockDbContext> opti
         b.HasPostgresExtension("pg_trgm");
         b.HasPostgresExtension("citext");
         b.ApplyConfigurationsFromAssembly(typeof(AutoStockDbContext).Assembly);
+        ApplyTenancy(b);
         ApplyEnumConventions(b);
+    }
+
+    // ---- Multi-tenant -------------------------------------------------------------------------
+
+    public const string TenantColumn = "TenantId";
+
+    /// <summary>Local de esta petición. Sin local (Guid.Empty) las consultas del negocio no devuelven nada.</summary>
+    public Guid CurrentTenantId => tenant?.TenantId ?? Guid.Empty;
+
+    public Guid TenantOf(object entity) => Entry(entity).Property(TenantColumn).CurrentValue as Guid? ?? Guid.Empty;
+
+    /// <summary>Tablas que no son de un local: los locales mismos, el superadmin, las sesiones (llevan al usuario) y los vehículos de referencia.</summary>
+    public static readonly HashSet<Type> Global =
+        [typeof(Tenant), typeof(SupportAccount), typeof(Session), typeof(LoginOtp), typeof(TrustedDevice), typeof(PasswordReset), typeof(VehicleModel)];
+
+    /// <summary>Índices únicos que siguen siendo únicos en todo el sistema (el correo decide el local al entrar).</summary>
+    private static readonly HashSet<(Type, string)> GlobalUnique = [(typeof(User), nameof(User.Email))];
+
+    public static bool IsTenantOwned(IReadOnlyEntityType t) => !t.IsOwned() && !Global.Contains(t.ClrType);
+
+    /// <summary>
+    /// Cada tabla del negocio recibe tenant_id (FK a platform.tenants), sus índices únicos pasan a ser
+    /// únicos por local y todas las consultas llevan el filtro del local actual.
+    /// </summary>
+    private void ApplyTenancy(ModelBuilder b)
+    {
+        foreach (var entity in b.Model.GetEntityTypes().Where(IsTenantOwned).ToList())
+        {
+            var builder = b.Entity(entity.ClrType);
+            // La auditoría acepta filas sin local (acciones del superadmin fuera de un local)
+            var nullable = entity.ClrType == typeof(AuditEntry);
+            // Se llena al agregar la fila (StampTenant), con el local de la petición
+            builder.Property(nullable ? typeof(Guid?) : typeof(Guid), TenantColumn).ValueGeneratedNever();
+            builder.HasOne(typeof(Tenant)).WithMany().HasForeignKey(TenantColumn).OnDelete(DeleteBehavior.Restrict).IsRequired(!nullable);
+
+            var tenantProp = entity.FindProperty(TenantColumn)!;
+            foreach (var ix in entity.GetIndexes().Where(i => i.IsUnique && !i.Properties.Contains(tenantProp)).ToList())
+            {
+                if (ix.Properties.Count == 1 && GlobalUnique.Contains((entity.ClrType, ix.Properties[0].Name))) continue;
+                // Ids (uuid) ya son únicos en todo el sistema; los códigos y números se repiten entre locales
+                if (ix.Properties.All(x => (Nullable.GetUnderlyingType(x.ClrType) ?? x.ClrType) == typeof(Guid))) continue;
+                var props = new List<IMutableProperty> { tenantProp };
+                props.AddRange(ix.Properties);
+                var name = ix.GetDatabaseName();
+                var filter = ix.GetFilter();
+                var nullsDistinct = ix.GetAreNullsDistinct();
+                var explicitName = ix[RelationalAnnotationNames.Name] as string;
+                entity.RemoveIndex(ix);
+                var nx = entity.AddIndex(props);
+                nx.IsUnique = true;
+                if (filter is not null) nx.SetFilter(filter);
+                if (nullsDistinct is not null) nx.SetAreNullsDistinct(nullsDistinct);
+                if (explicitName is not null) nx.SetDatabaseName(explicitName);
+            }
+            if (!nullable) builder.HasIndex(TenantColumn);
+
+            // Filtro: solo las filas del local actual
+            var type = nullable ? typeof(Guid?) : typeof(Guid);
+            var p = Expression.Parameter(entity.ClrType, "e");
+            var column = Expression.Call(typeof(EF), nameof(EF.Property), [type], p, Expression.Constant(TenantColumn));
+            Expression current = Expression.Property(Expression.Constant(this), nameof(CurrentTenantId));
+            if (nullable) current = Expression.Convert(current, type);
+            builder.HasQueryFilter(Expression.Lambda(Expression.Equal(column, current), p));
+        }
     }
 
     /// <summary>

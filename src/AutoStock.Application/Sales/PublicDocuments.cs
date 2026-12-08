@@ -19,20 +19,23 @@ public sealed record SheetBusiness(string TradeName, string Ruc, string? Dv, str
 public sealed record SheetClient(string Name, string? Doc, string? Address);
 public sealed record SheetLine(string Code, decimal Qty, string Description, decimal Price, decimal Total);
 
-public sealed class PublicDocuments(IAppDbContext db, IClock clock, ICurrentUser me, IPdfRenderer pdf)
+public sealed class PublicDocuments(IAppDbContext db, IClock clock, ICurrentUser me, IPdfRenderer pdf, ITenantContext tenants)
 {
     public async Task<ClientSheet> QuoteAsync(string token, bool preview, CancellationToken ct)
     {
-        var doc = await db.Sales.Include(s => s.Lines).FirstOrDefaultAsync(s => s.ShareToken == token, ct)
+        // El enlace no trae sesión: el documento dice de qué local es
+        var doc = await db.Sales.IgnoreQueryFilters().Include(s => s.Lines).FirstOrDefaultAsync(s => s.ShareToken == token, ct)
             ?? throw Rule.NotFound("cotizacion", "Este enlace no existe o ya no está disponible.");
+        tenants.Use(db.TenantOf(doc));
         await CountViewAsync(doc, DocKind.Cotizacion, preview, ct);
         return await BuildAsync(doc, DocKind.Cotizacion, ct);
     }
 
     public async Task<ClientSheet> InvoiceAsync(string token, bool preview, CancellationToken ct)
     {
-        var inv = await db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Token == token, ct)
+        var inv = await db.Invoices.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Token == token, ct)
             ?? throw Rule.NotFound("factura", "Este enlace no existe o ya no está disponible.");
+        tenants.Use(db.TenantOf(inv));
         var doc = await db.Sales.Include(s => s.Lines).Include(s => s.Invoice).FirstAsync(s => s.Id == inv.DocumentId, ct);
         await CountViewAsync(doc, DocKind.Factura, preview, ct);
         return await BuildAsync(doc, DocKind.Factura, ct);

@@ -79,6 +79,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("subject_ref");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text")
@@ -111,6 +115,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SubjectId")
                         .HasDatabaseName("ix_requests_subject_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_requests_tenant_id");
 
                     b.HasIndex("Status", "RequestedAt")
                         .HasDatabaseName("ix_requests_status_requested_at");
@@ -194,11 +201,18 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("ip");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_entries");
 
                     b.HasIndex("EntityRef")
                         .HasDatabaseName("ix_entries_entity_ref");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_entries_tenant_id");
 
                     b.HasIndex("Area", "At")
                         .HasDatabaseName("ix_entries_area_at");
@@ -211,6 +225,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoStock.Domain.Audit.IdempotencyRecord", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Key")
                         .HasColumnType("text")
                         .HasColumnName("key");
@@ -236,17 +254,24 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status_code");
 
-                    b.HasKey("Key")
+                    b.HasKey("TenantId", "Key")
                         .HasName("pk_idempotency");
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_idempotency_created_at");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_idempotency_tenant_id");
 
                     b.ToTable("idempotency", "integration");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Audit.InboxMessage", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("MessageId")
                         .HasColumnType("text")
                         .HasColumnName("message_id");
@@ -260,8 +285,11 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("source");
 
-                    b.HasKey("MessageId")
+                    b.HasKey("TenantId", "MessageId")
                         .HasName("pk_inbox");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_inbox_tenant_id");
 
                     b.ToTable("inbox", "integration");
                 });
@@ -300,6 +328,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("processed_at");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text")
@@ -311,6 +343,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("NextAttemptAt")
                         .HasDatabaseName("ix_outbox_next_attempt_at")
                         .HasFilter("processed_at IS NULL");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_outbox_tenant_id");
 
                     b.ToTable("outbox", "integration");
                 });
@@ -377,6 +412,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -408,12 +447,15 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_moves");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_moves_number");
-
                     b.HasIndex("SessionId")
                         .HasDatabaseName("ix_moves_session_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_moves_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_moves_number");
 
                     b.ToTable("moves", "cash", t =>
                         {
@@ -515,6 +557,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -556,11 +602,14 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_sessions");
 
-                    b.HasIndex("Number")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_sessions_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_sessions_number");
 
-                    b.HasIndex("Status")
+                    b.HasIndex("TenantId", "Status")
                         .IsUnique()
                         .HasDatabaseName("ux_sessions_one_open")
                         .HasFilter("status = 'abierta'");
@@ -637,6 +686,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -681,7 +734,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("CashSessionId")
                         .HasDatabaseName("ix_expenses_cash_session_id");
 
-                    b.HasIndex("Number")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_expenses_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_expenses_number");
 
@@ -697,6 +753,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.Category", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Id")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -720,8 +780,11 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sort");
 
-                    b.HasKey("Id")
+                    b.HasKey("TenantId", "Id")
                         .HasName("pk_categories");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_categories_tenant_id");
 
                     b.ToTable("categories", "catalog");
                 });
@@ -789,6 +852,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supersedes_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Version")
                         .HasColumnType("integer")
                         .HasColumnName("version");
@@ -821,6 +888,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SupersedesId")
                         .HasDatabaseName("ix_compatibilities_supersedes_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_compatibilities_tenant_id");
 
                     b.HasIndex("Make", "Model")
                         .HasDatabaseName("ix_compatibilities_make_model");
@@ -856,6 +926,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("query_norm");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Times")
                         .HasColumnType("integer")
                         .HasColumnName("times");
@@ -863,7 +937,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_lost_demand");
 
-                    b.HasIndex("QueryNorm")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_lost_demand_tenant_id");
+
+                    b.HasIndex("TenantId", "QueryNorm")
                         .IsUnique()
                         .HasDatabaseName("ix_lost_demand_query_norm");
 
@@ -968,6 +1045,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("subcategory_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<bool>("TrackUnits")
                         .HasColumnType("boolean")
                         .HasColumnName("track_units");
@@ -994,21 +1075,27 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("FamilyCode")
                         .HasDatabaseName("ix_products_family_code");
 
-                    b.HasIndex("Key")
-                        .IsUnique()
-                        .HasDatabaseName("ix_products_key");
-
                     b.HasIndex("Name")
                         .HasDatabaseName("ix_products_name");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
-                    b.HasIndex("SaleUnit")
-                        .HasDatabaseName("ix_products_sale_unit");
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_products_tenant_id");
 
-                    b.HasIndex("SubcategoryId")
-                        .HasDatabaseName("ix_products_subcategory_id");
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_products_tenant_id_category_id");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_products_key");
+
+                    b.HasIndex("TenantId", "SaleUnit")
+                        .HasDatabaseName("ix_products_tenant_id_sale_unit");
+
+                    b.HasIndex("TenantId", "SubcategoryId")
+                        .HasDatabaseName("ix_products_tenant_id_subcategory_id");
 
                     b.ToTable("products", "catalog", t =>
                         {
@@ -1087,6 +1174,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_product_codes");
 
@@ -1096,14 +1187,20 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("CodeNorm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("CodeNorm"), new[] { "gin_trgm_ops" });
 
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_product_codes_product_id");
+
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("ix_product_codes_supplier_id");
 
-                    b.HasIndex("ProductId", "CodeNorm", "Kind", "SupplierId")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_product_codes_tenant_id");
+
+                    b.HasIndex("TenantId", "ProductId", "CodeNorm", "Kind", "SupplierId")
                         .IsUnique()
                         .HasDatabaseName("ix_product_codes_product_id_code_norm_kind_supplier_id");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ProductId", "CodeNorm", "Kind", "SupplierId"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "ProductId", "CodeNorm", "Kind", "SupplierId"), false);
 
                     b.ToTable("product_codes", "catalog", t =>
                         {
@@ -1123,17 +1220,28 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("ProductId", "SupplierId")
                         .HasName("pk_product_suppliers");
 
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("ix_product_suppliers_supplier_id");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_product_suppliers_tenant_id");
+
                     b.ToTable("product_suppliers", "catalog");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.SaleUnit", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Name")
                         .HasColumnType("text")
                         .HasColumnName("name");
@@ -1142,14 +1250,21 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("allows_decimals");
 
-                    b.HasKey("Name")
+                    b.HasKey("TenantId", "Name")
                         .HasName("pk_sale_units");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_sale_units_tenant_id");
 
                     b.ToTable("sale_units", "catalog");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.Subcategory", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Id")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -1170,11 +1285,14 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("shelves");
 
-                    b.HasKey("Id")
+                    b.HasKey("TenantId", "Id")
                         .HasName("pk_subcategories");
 
-                    b.HasIndex("CategoryId")
-                        .HasDatabaseName("ix_subcategories_category_id");
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_subcategories_tenant_id");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_subcategories_tenant_id_category_id");
 
                     b.ToTable("subcategories", "catalog");
                 });
@@ -1301,6 +1419,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("since");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("TradeName")
                         .HasColumnType("text")
                         .HasColumnName("trade_name");
@@ -1334,15 +1456,6 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_clients");
 
-                    b.HasIndex("AutoclientId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_clients_autoclient_id")
-                        .HasFilter("autoclient_id IS NOT NULL");
-
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("ix_clients_code");
-
                     b.HasIndex("Doc")
                         .HasDatabaseName("ix_clients_doc");
 
@@ -1351,6 +1464,18 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_clients_tenant_id");
+
+                    b.HasIndex("TenantId", "AutoclientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_clients_autoclient_id")
+                        .HasFilter("autoclient_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_clients_code");
 
                     b.ToTable("clients", "clients", t =>
                         {
@@ -1667,6 +1792,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Title")
                         .HasColumnType("text")
                         .HasColumnName("title");
@@ -1683,6 +1812,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasDatabaseName("ix_users_email");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_users_tenant_id");
 
                     b.ToTable("users", "identity", t =>
                         {
@@ -1764,6 +1896,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("system");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -1798,12 +1934,15 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("CountId")
                         .HasDatabaseName("ix_adjustments_count_id");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_adjustments_number");
-
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_adjustments_product_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_adjustments_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_adjustments_number");
 
                     b.ToTable("adjustments", "inventory", t =>
                         {
@@ -1858,6 +1997,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("summary_json");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Zone")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1883,11 +2026,14 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cycle_counts");
 
-                    b.HasIndex("Number")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_cycle_counts_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_cycle_counts_number");
 
-                    b.HasIndex("Shelf")
+                    b.HasIndex("TenantId", "Shelf")
                         .IsUnique()
                         .HasDatabaseName("ix_cycle_counts_shelf")
                         .HasFilter("status = 'en_curso'");
@@ -1954,6 +2100,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("system");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Zone")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1963,10 +2113,16 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cycle_count_lines");
 
+                    b.HasIndex("CountId")
+                        .HasDatabaseName("ix_cycle_count_lines_count_id");
+
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_cycle_count_lines_product_id");
 
-                    b.HasIndex("CountId", "Index")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_cycle_count_lines_tenant_id");
+
+                    b.HasIndex("TenantId", "CountId", "Index")
                         .IsUnique()
                         .HasDatabaseName("ix_cycle_count_lines_count_id_index");
 
@@ -2041,6 +2197,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("supplier_invoice");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(12, 4)
                         .HasColumnType("numeric(12,4)")
@@ -2053,18 +2213,21 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_lots");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_lots_number");
-
                     b.HasIndex("PurchaseOrderId")
                         .HasDatabaseName("ix_lots_purchase_order_id");
 
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("ix_lots_supplier_id");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_lots_tenant_id");
+
                     b.HasIndex("ProductId", "ReceivedAt")
                         .HasDatabaseName("ix_lots_product_id_received_at");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lots_number");
 
                     b.ToTable("lots", "inventory", t =>
                         {
@@ -2088,6 +2251,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("qty");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Zone")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -2099,6 +2266,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Code")
                         .HasDatabaseName("ix_lot_places_code");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_lot_places_tenant_id");
 
                     b.ToTable("lot_places", "inventory", t =>
                         {
@@ -2154,11 +2324,18 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("source_ref");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_reservations");
 
                     b.HasIndex("SourceId")
                         .HasDatabaseName("ix_reservations_source_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_reservations_tenant_id");
 
                     b.HasIndex("ProductId", "ReleasedAt")
                         .HasDatabaseName("ix_reservations_product_id_released_at");
@@ -2227,6 +2404,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("ref");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("To")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -2252,6 +2433,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Ref")
                         .HasDatabaseName("ix_stock_movements_ref");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id");
 
                     b.HasIndex("ProductId", "At")
                         .HasDatabaseName("ix_stock_movements_product_id_at");
@@ -2325,6 +2509,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Zone")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -2333,15 +2521,18 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_stock_units");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("ix_stock_units_code");
-
                     b.HasIndex("LotId")
                         .HasDatabaseName("ix_stock_units_lot_id");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_stock_units_tenant_id");
+
                     b.HasIndex("ProductId", "Status")
                         .HasDatabaseName("ix_stock_units_product_id_status");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_units_code");
 
                     b.ToTable("stock_units", "inventory", t =>
                         {
@@ -2387,6 +2578,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("ref");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("To")
                         .HasColumnType("text")
                         .HasColumnName("to");
@@ -2403,10 +2598,48 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_unit_events");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_unit_events_tenant_id");
+
                     b.HasIndex("UnitId")
                         .HasDatabaseName("ix_unit_events_unit_id");
 
                     b.ToTable("unit_events", "inventory");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Platform.Tenant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenants");
+
+                    b.ToTable("tenants", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_tenants_status", "\"status\" IN ('activo','suspendido')");
+                        });
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Purchasing.PurchaseLine", b =>
@@ -2445,6 +2678,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("received");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_purchase_lines");
 
@@ -2453,6 +2690,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_purchase_lines_product_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_purchase_lines_tenant_id");
 
                     b.ToTable("purchase_lines", "purchasing", t =>
                         {
@@ -2502,6 +2742,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -2543,12 +2787,15 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_purchase_orders");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_purchase_orders_number");
-
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("ix_purchase_orders_supplier_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_purchase_orders_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchase_orders_number");
 
                     b.ToTable("purchase_orders", "purchasing", t =>
                         {
@@ -2606,6 +2853,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(3,1)")
                         .HasColumnName("rating");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Terms")
                         .HasColumnType("text")
                         .HasColumnName("terms");
@@ -2613,7 +2864,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_suppliers");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_suppliers_tenant_id");
+
+                    b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_suppliers_code");
 
@@ -2672,6 +2926,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Decided", "AutoStock.Domain.Returns.CreditNote.Decided#Stamp", b1 =>
                         {
                             b1.Property<DateTimeOffset>("At")
@@ -2691,12 +2949,15 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_credit_notes");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_credit_notes_number");
-
                     b.HasIndex("ReturnId")
                         .HasDatabaseName("ix_credit_notes_return_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_credit_notes_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_credit_notes_number");
 
                     b.ToTable("credit_notes", "returns", t =>
                         {
@@ -2799,6 +3060,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.PrimitiveCollection<List<string>>("UnitCodes")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -2856,12 +3121,15 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_returns_document_id");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_returns_number");
-
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_returns_product_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_returns_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_returns_number");
 
                     b.ToTable("returns", "returns", t =>
                         {
@@ -2933,6 +3201,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.PrimitiveCollection<List<string>>("UnitCodes")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -2973,15 +3245,18 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_supplier_claims");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_supplier_claims_number");
-
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_supplier_claims_product_id");
 
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("ix_supplier_claims_supplier_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_supplier_claims_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_claims_number");
 
                     b.ToTable("supplier_claims", "returns", t =>
                         {
@@ -3027,6 +3302,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("kind");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("To")
                         .IsRequired()
                         .HasColumnType("text")
@@ -3037,6 +3316,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_document_sends_document_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_document_sends_tenant_id");
 
                     b.ToTable("document_sends", "sales", t =>
                         {
@@ -3069,11 +3351,18 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("kind");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_document_views");
 
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_document_views_document_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_document_views_tenant_id");
 
                     b.ToTable("document_views", "sales", t =>
                         {
@@ -3118,6 +3407,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("qr_url");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Token")
                         .IsRequired()
                         .HasColumnType("text")
@@ -3130,11 +3423,14 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_invoices_document_id");
 
-                    b.HasIndex("Number")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_invoices_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_invoices_number");
 
-                    b.HasIndex("Token")
+                    b.HasIndex("TenantId", "Token")
                         .IsUnique()
                         .HasDatabaseName("ix_invoices_token");
 
@@ -3186,6 +3482,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("reference");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<bool>("Verified")
                         .HasColumnType("boolean")
                         .HasColumnName("verified");
@@ -3230,6 +3530,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_payments_document_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_payments_tenant_id");
 
                     b.ToTable("payments", "sales", t =>
                         {
@@ -3345,6 +3648,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("tax");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -3434,22 +3741,25 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClientId")
                         .HasDatabaseName("ix_documents_client_id");
 
-                    b.HasIndex("QuoteNumber")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_documents_tenant_id");
+
+                    b.HasIndex("Status", "ValidUntil")
+                        .HasDatabaseName("ix_documents_status_valid_until");
+
+                    b.HasIndex("TenantId", "QuoteNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_documents_quote_number");
 
-                    b.HasIndex("SaleNumber")
+                    b.HasIndex("TenantId", "SaleNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_documents_sale_number")
                         .HasFilter("sale_number IS NOT NULL");
 
-                    b.HasIndex("ShareToken")
+                    b.HasIndex("TenantId", "ShareToken")
                         .IsUnique()
                         .HasDatabaseName("ix_documents_share_token")
                         .HasFilter("share_token IS NOT NULL");
-
-                    b.HasIndex("Status", "ValidUntil")
-                        .HasDatabaseName("ix_documents_status_valid_until");
 
                     b.ToTable("documents", "sales", t =>
                         {
@@ -3533,13 +3843,23 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("qty");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_lines");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_lines_document_id");
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_lines_product_id");
 
-                    b.HasIndex("DocumentId", "LineNo")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_lines_tenant_id");
+
+                    b.HasIndex("TenantId", "DocumentId", "LineNo")
                         .IsUnique()
                         .HasDatabaseName("ix_lines_document_id_line_no");
 
@@ -3607,6 +3927,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -3651,12 +3975,15 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClientId")
                         .HasDatabaseName("ix_special_orders_client_id");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_special_orders_number");
-
                     b.HasIndex("SupplierId")
                         .HasDatabaseName("ix_special_orders_supplier_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_special_orders_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_special_orders_number");
 
                     b.ToTable("special_orders", "sales", t =>
                         {
@@ -3709,6 +4036,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("reference");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_special_order_payments");
 
@@ -3717,6 +4048,9 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId")
                         .HasDatabaseName("ix_special_order_payments_order_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_special_order_payments_tenant_id");
 
                     b.ToTable("special_order_payments", "sales", t =>
                         {
@@ -3728,6 +4062,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoStock.Domain.Settings.BillingSettings", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Id")
                         .HasColumnType("integer")
                         .HasColumnName("id");
@@ -3791,8 +4129,11 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("taxpayer");
 
-                    b.HasKey("Id")
+                    b.HasKey("TenantId", "Id")
                         .HasName("pk_billing");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_billing_tenant_id");
 
                     b.ToTable("billing", "config", t =>
                         {
@@ -3804,6 +4145,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoStock.Domain.Settings.BusinessRules", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Id")
                         .HasColumnType("integer")
                         .HasColumnName("id");
@@ -3851,8 +4196,11 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("workshop_threshold");
 
-                    b.HasKey("Id")
+                    b.HasKey("TenantId", "Id")
                         .HasName("pk_rules");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_rules_tenant_id");
 
                     b.ToTable("rules", "config", t =>
                         {
@@ -3862,6 +4210,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoStock.Domain.Settings.BusinessSettings", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Id")
                         .HasColumnType("integer")
                         .HasColumnName("id");
@@ -3925,8 +4277,11 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("whatsapp");
 
-                    b.HasKey("Id")
+                    b.HasKey("TenantId", "Id")
                         .HasName("pk_business");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_business_tenant_id");
 
                     b.ToTable("business", "config", t =>
                         {
@@ -3936,6 +4291,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoStock.Domain.Settings.Sequence", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Name")
                         .HasColumnType("text")
                         .HasColumnName("name");
@@ -3953,14 +4312,21 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("prefix");
 
-                    b.HasKey("Name")
+                    b.HasKey("TenantId", "Name")
                         .HasName("pk_sequences");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_sequences_tenant_id");
 
                     b.ToTable("sequences", "config");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Settings.Shelf", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Code")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
@@ -3970,14 +4336,21 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.HasKey("Code")
+                    b.HasKey("TenantId", "Code")
                         .HasName("pk_shelves");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_shelves_tenant_id");
 
                     b.ToTable("shelves", "config");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Settings.Zone", b =>
                 {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("Code")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -3993,8 +4366,11 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.HasKey("Code")
+                    b.HasKey("TenantId", "Code")
                         .HasName("pk_zones");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_zones_tenant_id");
 
                     b.ToTable("zones", "config", t =>
                         {
@@ -4061,6 +4437,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
 
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(12, 4)
@@ -4165,20 +4545,72 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_part_requests");
 
-                    b.HasIndex("Number")
-                        .IsUnique()
-                        .HasDatabaseName("ix_part_requests_number");
-
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_part_requests_product_id");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_part_requests_tenant_id");
+
                     b.HasIndex("WorkOrder")
                         .HasDatabaseName("ix_part_requests_work_order");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_part_requests_number");
 
                     b.ToTable("part_requests", "workshop", t =>
                         {
                             t.HasCheckConstraint("ck_part_requests_status", "\"status\" IN ('pendiente_aprobacion','solicitada','reservada','entregada','instalada','devuelta','rechazada')");
                         });
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Approvals.ApprovalRequest", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_requests_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Audit.AuditEntry", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_entries_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Audit.IdempotencyRecord", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_idempotency_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Audit.InboxMessage", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inbox_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Audit.OutboxMessage", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_outbox_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Cash.CashMove", b =>
@@ -4189,6 +4621,23 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_moves_cash_sessions_session_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_moves_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Cash.CashSession", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessions_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Cash.Expense", b =>
@@ -4198,12 +4647,28 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CashSessionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_expenses_sessions_cash_session_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_expenses_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.Category", b =>
                 {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_categories_tenants_tenant_id");
+
                     b.OwnsMany("AutoStock.Domain.Catalog.FieldDef", "Fields", b1 =>
                         {
+                            b1.Property<Guid>("CategoryTenantId");
+
                             b1.Property<string>("CategoryId");
 
                             b1.Property<int>("__synthesizedOrdinal")
@@ -4233,7 +4698,8 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                             b1.PrimitiveCollection<string>("Units")
                                 .IsRequired();
 
-                            b1.HasKey("CategoryId", "__synthesizedOrdinal");
+                            b1.HasKey("CategoryTenantId", "CategoryId", "__synthesizedOrdinal")
+                                .HasName("pk_categories");
 
                             b1.ToTable("categories", "catalog");
 
@@ -4242,8 +4708,8 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                                 .HasColumnType("jsonb");
 
                             b1.WithOwner()
-                                .HasForeignKey("CategoryId")
-                                .HasConstraintName("fk_categories_categories_category_id");
+                                .HasForeignKey("CategoryTenantId", "CategoryId")
+                                .HasConstraintName("fk_categories_categories_category_tenant_id_category_id");
                         });
 
                     b.Navigation("Fields");
@@ -4263,29 +4729,53 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SupersedesId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_compatibilities_compatibilities_supersedes_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_compatibilities_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Catalog.LostDemand", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lost_demand_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.Product", b =>
                 {
-                    b.HasOne("AutoStock.Domain.Catalog.Category", null)
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
                         .WithMany()
-                        .HasForeignKey("CategoryId")
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_products_categories_category_id");
+                        .HasConstraintName("fk_products_tenants_tenant_id");
+
+                    b.HasOne("AutoStock.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_categories_tenant_id_category_id");
 
                     b.HasOne("AutoStock.Domain.Catalog.SaleUnit", null)
                         .WithMany()
-                        .HasForeignKey("SaleUnit")
+                        .HasForeignKey("TenantId", "SaleUnit")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_products_sale_units_sale_unit");
+                        .HasConstraintName("fk_products_sale_units_tenant_id_sale_unit");
 
                     b.HasOne("AutoStock.Domain.Catalog.Subcategory", null)
                         .WithMany()
-                        .HasForeignKey("SubcategoryId")
+                        .HasForeignKey("TenantId", "SubcategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_products_subcategories_subcategory_id");
+                        .HasConstraintName("fk_products_subcategories_tenant_id_subcategory_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.ProductCode", b =>
@@ -4302,6 +4792,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_product_codes_suppliers_supplier_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_codes_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.ProductSupplier", b =>
@@ -4319,19 +4816,45 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_product_suppliers_suppliers_supplier_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_suppliers_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Catalog.SaleUnit", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_units_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.Subcategory", b =>
                 {
-                    b.HasOne("AutoStock.Domain.Catalog.Category", null)
-                        .WithMany("Subs")
-                        .HasForeignKey("CategoryId")
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_subcategories_categories_category_id");
+                        .HasConstraintName("fk_subcategories_tenants_tenant_id");
+
+                    b.HasOne("AutoStock.Domain.Catalog.Category", null)
+                        .WithMany("Subs")
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subcategories_categories_tenant_id_category_id");
 
                     b.OwnsMany("AutoStock.Domain.Catalog.FieldDef", "Fields", b1 =>
                         {
+                            b1.Property<Guid>("SubcategoryTenantId");
+
                             b1.Property<string>("SubcategoryId");
 
                             b1.Property<int>("__synthesizedOrdinal")
@@ -4361,7 +4884,7 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                             b1.PrimitiveCollection<string>("Units")
                                 .IsRequired();
 
-                            b1.HasKey("SubcategoryId", "__synthesizedOrdinal");
+                            b1.HasKey("SubcategoryTenantId", "SubcategoryId", "__synthesizedOrdinal");
 
                             b1.ToTable("subcategories", "catalog");
 
@@ -4370,11 +4893,31 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                                 .HasColumnType("jsonb");
 
                             b1.WithOwner()
-                                .HasForeignKey("SubcategoryId")
-                                .HasConstraintName("fk_subcategories_subcategories_subcategory_id");
+                                .HasForeignKey("SubcategoryTenantId", "SubcategoryId")
+                                .HasConstraintName("fk_subcategories_subcategories_subcategory_tenant_id_subcategory");
                         });
 
                     b.Navigation("Fields");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Clients.Client", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_clients_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Identity.User", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_users_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.Adjustment", b =>
@@ -4385,6 +4928,23 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_adjustments_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_adjustments_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Inventory.CycleCount", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cycle_counts_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.CycleCountLine", b =>
@@ -4402,6 +4962,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_cycle_count_lines_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cycle_count_lines_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.Lot", b =>
@@ -4424,6 +4991,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_lots_suppliers_supplier_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.LotPlace", b =>
@@ -4434,6 +5008,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_lot_places_lots_lot_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lot_places_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.Reservation", b =>
@@ -4444,6 +5025,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_reservations_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservations_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.StockMovement", b =>
@@ -4454,6 +5042,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_stock_movements_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.StockUnit", b =>
@@ -4464,10 +5059,24 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_stock_units_lots_lot_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_units_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Inventory.UnitEvent", b =>
                 {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_unit_events_tenants_tenant_id");
+
                     b.HasOne("AutoStock.Domain.Inventory.StockUnit", null)
                         .WithMany()
                         .HasForeignKey("UnitId")
@@ -4491,6 +5100,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_purchase_lines_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_lines_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Purchasing.PurchaseOrder", b =>
@@ -4501,6 +5117,23 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_purchase_orders_suppliers_supplier_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_orders_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Purchasing.Supplier", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_suppliers_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Returns.CreditNote", b =>
@@ -4511,6 +5144,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_credit_notes_returns_return_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_credit_notes_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Returns.Return", b =>
@@ -4527,6 +5167,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_returns_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_returns_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Returns.SupplierClaim", b =>
@@ -4543,6 +5190,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_supplier_claims_suppliers_supplier_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_claims_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.DocumentSend", b =>
@@ -4553,6 +5207,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_document_sends_documents_document_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_sends_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.DocumentView", b =>
@@ -4563,6 +5224,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_document_views_documents_document_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_views_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.Invoice", b =>
@@ -4573,6 +5241,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_invoices_documents_document_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invoices_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.Payment", b =>
@@ -4590,6 +5265,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_documents_document_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payments_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.SalesDocument", b =>
@@ -4599,6 +5281,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_documents_clients_client_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_documents_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.SalesLine", b =>
@@ -4615,6 +5304,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_lines_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lines_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.SpecialOrder", b =>
@@ -4630,6 +5326,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_special_orders_suppliers_supplier_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_special_orders_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Sales.SpecialOrderPayment", b =>
@@ -4647,6 +5350,73 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_special_order_payments_special_orders_order_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_special_order_payments_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Settings.BillingSettings", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_billing_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Settings.BusinessRules", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_rules_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Settings.BusinessSettings", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_business_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Settings.Sequence", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sequences_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Settings.Shelf", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shelves_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Settings.Zone", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_zones_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Workshop.PartRequest", b =>
@@ -4657,6 +5427,13 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_part_requests_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_part_requests_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.Category", b =>

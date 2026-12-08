@@ -5,6 +5,7 @@ using System.Text.Json;
 using AutoStock.Application.Abstractions;
 using AutoStock.Application.Common;
 using AutoStock.Domain.Identity;
+using AutoStock.Domain.Platform;
 using AutoStock.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -59,10 +60,19 @@ public sealed class ApiFixture : IAsyncLifetime
         if (factory is not null) await factory.DisposeAsync();
     }
 
-    /// <summary>Crea una persona con ese rol y devuelve un cliente HTTP con su sesión.</summary>
-    public async Task<HttpClient> ClientAsAsync(Role role, string name)
+    /// <summary>Alcance de servicios trabajando en un local (por omisión, el principal).</summary>
+    public IServiceScope TenantScope(Guid? tenant = null)
     {
-        using var scope = Services.CreateScope();
+        var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContext>().Use(tenant ?? Tenant.DefaultId);
+        return scope;
+    }
+
+    /// <summary>Crea una persona con ese rol (en el local indicado) y devuelve un cliente HTTP con su sesión.</summary>
+    public async Task<HttpClient> ClientAsAsync(Role role, string name, Guid? tenant = null)
+    {
+        var tid = tenant ?? Tenant.DefaultId;
+        using var scope = TenantScope(tid);
         var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
         var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
         var user = new User(name, $"{Guid.NewGuid():N}@prueba.test", role, null, null, DateTimeOffset.UtcNow);
@@ -70,7 +80,22 @@ public sealed class ApiFixture : IAsyncLifetime
         await db.SaveChangesAsync();
         var client = factory!.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
-            tokens.CreateAccessToken(user.Id, PrincipalType.User, user.FullName, user.Email, user.Role, user.SecurityStamp));
+            tokens.CreateAccessToken(user.Id, PrincipalType.User, user.FullName, user.Email, user.Role, user.SecurityStamp, tid));
+        return client;
+    }
+
+    /// <summary>Cliente HTTP con sesión de superadmin (panel de control).</summary>
+    public async Task<HttpClient> SuperadminAsync()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
+        var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
+        var s = new SupportAccount($"{Guid.NewGuid():N}@soporte.test", "Soporte (desarrollador)", "x");
+        db.SupportAccounts.Add(s);
+        await db.SaveChangesAsync();
+        var client = factory!.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            tokens.CreateAccessToken(s.Id, PrincipalType.Support, s.Name, s.Email, null, s.SecurityStamp, null));
         return client;
     }
 }

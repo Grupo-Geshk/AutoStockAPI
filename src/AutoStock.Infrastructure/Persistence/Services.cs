@@ -53,8 +53,10 @@ public sealed class SequenceService(AutoStockDbContext db) : ISequenceService
     public async Task<string> NextAsync(string name, CancellationToken ct = default)
     {
         if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("La numeración necesita una transacción.");
+        // Cada local tiene su propia numeración
+        var tenant = db.CurrentTenantId;
         var row = await db.Database.SqlQuery<SeqRow>(
-            $"UPDATE config.sequences SET next = next + 1 WHERE name = {name} RETURNING prefix AS \"Prefix\", next - 1 AS \"Value\", pad AS \"Pad\"")
+            $"UPDATE config.sequences SET next = next + 1 WHERE tenant_id = {tenant} AND name = {name} RETURNING prefix AS \"Prefix\", next - 1 AS \"Value\", pad AS \"Pad\"")
             .ToListAsync(ct);
         if (row.Count == 0) throw new InvalidOperationException($"No existe la secuencia '{name}'.");
         var r = row[0];

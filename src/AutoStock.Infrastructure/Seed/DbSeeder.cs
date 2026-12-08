@@ -13,9 +13,19 @@ namespace AutoStock.Infrastructure.Seed;
 /// que el negocio ya cambió: configuración, zonas, numeración, unidades de venta, categorías y
 /// vehículos (los mismos de la demo).
 /// </summary>
-public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log)
+public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log) : AutoStock.Application.Abstractions.ITenantSeeder
 {
-    public async Task SeedAsync(CancellationToken ct = default)
+    /// <summary>Vehículos de referencia: son de todos los locales.</summary>
+    public async Task SeedGlobalAsync(CancellationToken ct = default)
+    {
+        if (!await db.VehicleModels.AnyAsync(ct))
+            foreach (var (make, models) in Load().Vehicles)
+                foreach (var m in models) db.VehicleModels.Add(new VehicleModel(make, m));
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Datos iniciales del local actual (el de ITenantContext).</summary>
+    public async Task SeedTenantAsync(CancellationToken ct = default)
     {
         if (!await db.Business.AnyAsync(ct)) db.Business.Add(new BusinessSettings());
         if (!await db.Billing.AnyAsync(ct)) db.Billing.Add(new BillingSettings());
@@ -43,10 +53,6 @@ public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log)
                 db.Categories.Add(cat);
             }
         }
-        if (!await db.VehicleModels.AnyAsync(ct))
-            foreach (var (make, models) in seed.Vehicles)
-                foreach (var m in models) db.VehicleModels.Add(new VehicleModel(make, m));
-
         var n = await db.SaveChangesAsync(ct);
         if (n > 0) log.LogInformation("Datos iniciales: {Count} filas nuevas.", n);
     }

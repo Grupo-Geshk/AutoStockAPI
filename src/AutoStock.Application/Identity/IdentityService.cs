@@ -15,7 +15,7 @@ public sealed record ChangePasswordInput(string Current, string Password);
 public sealed record UserInput(string FullName, string Email, Role Role, string? Phone, string? Title);
 public sealed record UserPatch(string? FullName, string? Email, Role? Role, string? Phone, string? Title, bool? Active, string? AutoclientWorkerId);
 
-public sealed record MeDto(Guid Id, string Name, string? Email, Role? Role, string RoleLabel, string? Title, bool IsSupport, List<Permission> Permissions);
+public sealed record MeDto(Guid Id, string Name, string? Email, Role? Role, string RoleLabel, string? Title, bool IsSupport, List<Permission> Permissions, string? Local = null);
 /// <summary>Resultado del inicio de sesión: tokens, o el reto del código por correo.</summary>
 public sealed record AuthResult(bool MfaRequired, Guid? ChallengeId, string? AccessToken, DateTimeOffset? ExpiresAt, string? RefreshToken, string? DeviceToken, MeDto? Me);
 public sealed record UserDto(Guid Id, string FullName, string Email, string? Phone, Role Role, string RoleLabel, string? Title, bool IsActive, bool HasPassword,
@@ -27,7 +27,7 @@ public sealed record AccessLogDto(long Id, DateTimeOffset At, string By, string 
 /// o Soporte. Al crearla, la persona recibe un enlace para poner su contraseña (nadie la ve).
 /// </summary>
 public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPasswordHasher hasher, ITokenService tokens, IEmailSender email,
-    ICurrentUser me, IClock clock, AppOptions app)
+    ICurrentUser me, IClock clock, AppOptions app, ITenantContext tenants)
 {
     public const int MinPasswordLength = 10;
 
@@ -37,10 +37,13 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
     {
         var now = clock.Now;
         var mail = input.Email.Trim().ToLowerInvariant();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == mail, ct);
+        // El correo es único en todo el sistema: dice a qué local pertenece la persona
+        var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Email == mail, ct);
         // Mismo mensaje si el correo no existe o la clave falla (no revela qué cuentas hay)
         var invalid = new BusinessRuleException("auth.invalido", "Correo o contraseña incorrectos.", 401);
         if (user is null || !user.IsActive || user.PasswordHash is null) throw invalid;
+        // Los intentos fallidos se guardan en el local de la persona
+        tenants.Use(db.TenantOf(user));
         Rule.Ensure(!user.IsLocked(now), "auth.bloqueada", "Demasiados intentos. Prueba de nuevo en 15 minutos.");
         if (!hasher.Verify(user.PasswordHash, input.Password))
         {
@@ -48,6 +51,8 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
             await db.SaveChangesAsync(ct);
             throw invalid;
         }
+        // Recién con la contraseña correcta se dice si el local está suspendido
+        await EnterTenantAsync(user, ct);
 
         if (user.RequiresMfa && app.AdminLoginCode != false && !await IsTrustedAsync(user.Id, PrincipalType.User, input.DeviceToken, ct))
         {
@@ -86,8 +91,9 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
         AuthResult result;
         if (otp.PrincipalType == PrincipalType.User)
         {
-            var user = await db.Users.FirstAsync(u => u.Id == otp.PrincipalId, ct);
+            var user = await db.Users.IgnoreQueryFilters().FirstAsync(u => u.Id == otp.PrincipalId, ct);
             Rule.Ensure(user.IsActive, "auth.inactiva", "La cuenta está desactivada.");
+            await EnterTenantAsync(user, ct);
             user.LoginSucceeded(now);
             result = await IssueAsync(user.Id, PrincipalType.User, user.FullName, user.Email, user.Role, user.SecurityStamp, ip, userAgent, device, ct);
         }
@@ -127,8 +133,9 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
         AuthResult result;
         if (session.PrincipalType == PrincipalType.User)
         {
-            var u = await db.Users.FirstAsync(x => x.Id == session.PrincipalId, ct);
+            var u = await db.Users.IgnoreQueryFilters().FirstAsync(x => x.Id == session.PrincipalId, ct);
             if (!u.IsActive) throw invalid;
+            await EnterTenantAsync(u, ct);
             result = await IssueAsync(u.Id, PrincipalType.User, u.FullName, u.Email, u.Role, u.SecurityStamp, ip, userAgent, null, ct);
         }
         else
@@ -170,8 +177,11 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
     {
         if (me.IsSupport) return Me();
         var u = await CurrentUserEntityAsync(ct);
-        return ToMe(u);
+        return ToMe(u) with { Local = await LocalNameAsync(ct) };
     }
+
+    private async Task<string?> LocalNameAsync(CancellationToken ct) =>
+        tenants.TenantId is { } t ? await db.Tenants.AsNoTracking().Where(x => x.Id == t).Select(x => x.Name).FirstOrDefaultAsync(ct) : null;
 
     // ---- Contraseñas --------------------------------------------------------------------------
 
@@ -193,7 +203,8 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
         var reset = await db.PasswordResets.FirstOrDefaultAsync(r => r.TokenHash == hash, ct);
         Rule.Ensure(reset is not null && reset.IsUsable(now), "auth.enlace", "El enlace no es válido o ya venció. Pide uno nuevo a un Administrador.");
         ValidatePassword(input.Password);
-        var u = await db.Users.FirstAsync(x => x.Id == reset!.UserId, ct);
+        var u = await db.Users.IgnoreQueryFilters().FirstAsync(x => x.Id == reset!.UserId, ct);
+        await EnterTenantAsync(u, ct);
         u.SetPassword(hasher.Hash(input.Password));
         reset!.Use(now);
         await db.Sessions.Where(s => s.PrincipalId == u.Id && s.RevokedAt == null).ForEachAsync(s => s.Revoke(now), ct);
@@ -225,7 +236,7 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
         Rule.Ensure(!string.IsNullOrWhiteSpace(input.FullName), "usuario.nombre", "Escribe el nombre.");
         Rule.Ensure(input.Email.Contains('@'), "usuario.correo", "Escribe un correo válido.");
         var mail = input.Email.Trim().ToLowerInvariant();
-        Rule.Ensure(!await db.Users.AnyAsync(u => u.Email == mail, ct), "usuario.duplicado", "Ya hay una cuenta con ese correo.");
+        Rule.Ensure(!await EmailTakenAsync(mail, null, ct), "usuario.duplicado", "Ya hay una cuenta con ese correo.");
         var u = new User(input.FullName, mail, input.Role, input.Phone, input.Title, clock.Now);
         db.Users.Add(u);
         await SendPasswordLinkAsync(u, TimeSpan.FromHours(72), welcome: true, ct);
@@ -241,7 +252,7 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
         var u = await db.Users.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw Rule.NotFound("usuario", "No existe esa cuenta.");
         var now = clock.Now;
         if (patch.Email is { } mail && mail.Trim().ToLowerInvariant() != u.Email)
-            Rule.Ensure(!await db.Users.AnyAsync(x => x.Email == mail.Trim().ToLowerInvariant() && x.Id != id, ct), "usuario.duplicado", "Ya hay una cuenta con ese correo.");
+            Rule.Ensure(!await EmailTakenAsync(mail, id, ct), "usuario.duplicado", "Ya hay una cuenta con ese correo.");
         u.UpdateProfile(patch.FullName ?? u.FullName, patch.Phone ?? u.Phone, patch.Title ?? u.Title, patch.Email ?? u.Email);
         if (patch.AutoclientWorkerId is not null) u.LinkWorker(patch.AutoclientWorkerId == "" ? null : patch.AutoclientWorkerId);
 
@@ -290,16 +301,15 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
 
     public const string SupportName = "Soporte (desarrollador)";
 
-    /// <summary>Soporte entra siempre con código por correo. El Administrador puede quitarle el acceso.</summary>
+    /// <summary>Superadmin (desarrollador): administra los autorepuestos desde /control. No pertenece a ningún local.</summary>
     public Task<AuthResult> SupportLoginAsync(LoginInput input, string? ip, string? userAgent, CancellationToken ct) => uow.InTransactionAsync(async () =>
     {
-        var business = await db.Business.AsNoTracking().SingleAsync(ct);
-        Rule.Ensure(business.SupportAccessEnabled, "soporte.revocado", "El negocio quitó el acceso de Soporte.");
         var mail = input.Email.Trim().ToLowerInvariant();
         var s = await db.SupportAccounts.FirstOrDefaultAsync(x => x.Email == mail && x.IsActive, ct);
         if (s is null || !hasher.Verify(s.PasswordHash, input.Password))
             throw new BusinessRuleException("auth.invalido", "Correo o contraseña incorrectos.", 401);
-        if (!await IsTrustedAsync(s.Id, PrincipalType.Support, input.DeviceToken, ct))
+        // Código por correo igual que el Administrador: se activa cuando haya correo configurado
+        if (app.AdminLoginCode != false && !await IsTrustedAsync(s.Id, PrincipalType.Support, input.DeviceToken, ct))
         {
             var challenge = await SendOtpAsync(s.Id, PrincipalType.Support, s.Email, s.Name, ct);
             await db.SaveChangesAsync(ct);
@@ -332,6 +342,21 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
             return;
         }
         Guard.Require(me, Permission.Usuarios);
+    }
+
+    /// <summary>Desde aquí la petición trabaja en el local de la persona (si está activo).</summary>
+    private async Task EnterTenantAsync(User u, CancellationToken ct)
+    {
+        var id = db.TenantOf(u);
+        var t = await db.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+        Rule.Ensure(t is { Status: Domain.Platform.TenantStatus.Activo }, "local.suspendido", "Este autorepuesto está suspendido. Comunícate con soporte.");
+        tenants.Use(id);
+    }
+
+    public Task<bool> EmailTakenAsync(string mail, Guid? except, CancellationToken ct)
+    {
+        var m = mail.Trim().ToLowerInvariant();
+        return db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == m && u.Id != except, ct);
     }
 
     private async Task<User> CurrentUserEntityAsync(CancellationToken ct) =>
@@ -372,16 +397,17 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
     {
         var refresh = tokens.NewOpaqueToken();
         db.Sessions.Add(new Session(principal, type, tokens.Hash(refresh), clock.Now, tokens.RefreshLifetime, ip, userAgent));
-        var access = tokens.CreateAccessToken(principal, type, name, mail, role, stamp);
+        var tenant = type == PrincipalType.User ? tenants.TenantId : null;
+        var access = tokens.CreateAccessToken(principal, type, name, mail, role, stamp, tenant);
         MeDto meDto = type == PrincipalType.Support
             ? new MeDto(principal, name, mail, null, "Soporte", null, true, [])
-            : ToMe(await db.Users.FirstAsync(u => u.Id == principal, ct));
+            : ToMe(await db.Users.FirstAsync(u => u.Id == principal, ct)) with { Local = await LocalNameAsync(ct) };
         return new AuthResult(false, null, access, clock.Now.Add(tokens.AccessLifetime), refresh, deviceToken, meDto);
     }
 
     private static MeDto ToMe(User u) => new(u.Id, u.FullName, u.Email, u.Role, RolePermissions.Label(u.Role), u.Title, false, [.. RolePermissions.Of(u.Role)]);
 
-    private static UserDto ToDto(User u) => new(u.Id, u.FullName, u.Email, u.Phone, u.Role, RolePermissions.Label(u.Role), u.Title, u.IsActive, u.PasswordHash is not null,
+    public static UserDto ToDto(User u) => new(u.Id, u.FullName, u.Email, u.Phone, u.Role, RolePermissions.Label(u.Role), u.Title, u.IsActive, u.PasswordHash is not null,
         u.LastLoginAt, u.CreatedAt, u.AutoclientWorkerId);
 
     /// <summary>Actor fijo para registrar acciones antes de que exista la sesión (inicio de sesión, enlace de clave).</summary>

@@ -48,7 +48,7 @@ public sealed class MoreFlowsTests(ApiFixture api)
 
     private async Task<User> UserWithPasswordAsync(Role role, string password)
     {
-        using var scope = api.Services.CreateScope();
+        using var scope = api.TenantScope();
         var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
         var u = new User($"Persona {role}", $"{Guid.NewGuid():N}@prueba.test", role, null, null, DateTimeOffset.UtcNow);
@@ -99,14 +99,14 @@ public sealed class MoreFlowsTests(ApiFixture api)
         Assert.NotNull(sameMoment.AccessToken);
 
         // Fuera del margen, el refresh viejo es un posible robo: se rechaza y se cierran todas las sesiones
-        using (var scope = api.Services.CreateScope())
+        using (var scope = api.TenantScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
             await db.Database.ExecuteSqlAsync($"UPDATE identity.sessions SET rotated_at = rotated_at - interval '5 minutes' WHERE principal_id = {u.Id} AND rotated_at IS NOT NULL", Ct);
         }
         var stolen = await http.PostAsJsonAsync("/api/auth/refresh", new RefreshBody(refresh), Ct);
         Assert.Equal(HttpStatusCode.Unauthorized, stolen.StatusCode);
-        using (var scope = api.Services.CreateScope())
+        using (var scope = api.TenantScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
             Assert.False(await db.Sessions.AnyAsync(s => s.PrincipalId == u.Id && s.RevokedAt == null, Ct));
@@ -251,7 +251,7 @@ public sealed class MoreFlowsTests(ApiFixture api)
         var quote = await admin.PostOk<SaleDto>("/api/sales", new SaveQuoteInput(null, null, "mostrador", [new LineInput(p.Id, 1, null, null, null, null, null)], null));
         await admin.PostOk<SaleDto>($"/api/sales/{quote.Id}/send", new SendInput(SendChannel.Correo, "cliente@prueba.test"), idempotent: false);
 
-        using (var scope = api.Services.CreateScope())
+        using (var scope = api.TenantScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
             await db.Database.ExecuteSqlAsync($"UPDATE sales.documents SET valid_until = now() - interval '1 day' WHERE id = {quote.Id}", Ct);

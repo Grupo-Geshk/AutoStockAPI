@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ISequenceService, SequenceService>();
         services.AddScoped<DbSeeder>();
+        services.AddScoped<ITenantSeeder>(sp => sp.GetRequiredService<DbSeeder>());
 
         services.Configure<JwtOptions>(config.GetSection("Jwt"));
         services.Configure<EmailOptions>(config.GetSection("Resend"));

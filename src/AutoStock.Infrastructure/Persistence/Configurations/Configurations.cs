@@ -5,6 +5,7 @@ using AutoStock.Domain.Catalog;
 using AutoStock.Domain.Clients;
 using AutoStock.Domain.Identity;
 using AutoStock.Domain.Inventory;
+using AutoStock.Domain.Platform;
 using AutoStock.Domain.Purchasing;
 using AutoStock.Domain.Returns;
 using AutoStock.Domain.Sales;
@@ -25,6 +26,25 @@ internal static class B
     /// <summary>Concurrencia optimista con la columna de sistema xmin de PostgreSQL.</summary>
     public static void Versioned<T>(this EntityTypeBuilder<T> e) where T : class =>
         e.Property<uint>("Version").IsRowVersion().HasColumnName("xmin").HasColumnType("xid");
+
+    /// <summary>Llave natural (código, nombre) que se repite en cada local: la llave es (tenant_id, código).</summary>
+    public static void TenantKey<T>(this EntityTypeBuilder<T> e, string key) where T : class
+    {
+        e.Property<Guid>(AutoStockDbContext.TenantColumn);
+        e.HasKey(AutoStockDbContext.TenantColumn, key);
+    }
+}
+
+// ---- platform ---------------------------------------------------------------------------------
+
+internal sealed class TenantConfig : IEntityTypeConfiguration<Tenant>
+{
+    public void Configure(EntityTypeBuilder<Tenant> e)
+    {
+        e.ToTable("tenants", "platform");
+        e.Property(x => x.Name).HasMaxLength(120);
+        e.Ignore(x => x.IsActive);
+    }
 }
 
 // ---- identity ---------------------------------------------------------------------------------
@@ -90,6 +110,7 @@ internal sealed class BusinessConfig : IEntityTypeConfiguration<BusinessSettings
 {
     public void Configure(EntityTypeBuilder<BusinessSettings> e)
     {
+        e.TenantKey(nameof(BusinessSettings.Id));
         e.ToTable("business", "config", t => t.HasCheckConstraint("ck_business_singleton", "id = 1"));
         e.Property(x => x.Id).ValueGeneratedNever();
     }
@@ -99,6 +120,7 @@ internal sealed class BillingConfig : IEntityTypeConfiguration<BillingSettings>
 {
     public void Configure(EntityTypeBuilder<BillingSettings> e)
     {
+        e.TenantKey(nameof(BillingSettings.Id));
         e.ToTable("billing", "config", t => t.HasCheckConstraint("ck_billing_singleton", "id = 1"));
         e.Property(x => x.Id).ValueGeneratedNever();
         e.Property(x => x.ItbmsRate).HasPrecision(5, 4);
@@ -109,6 +131,7 @@ internal sealed class RulesConfig : IEntityTypeConfiguration<BusinessRules>
 {
     public void Configure(EntityTypeBuilder<BusinessRules> e)
     {
+        e.TenantKey(nameof(BusinessRules.Id));
         e.ToTable("rules", "config", t => t.HasCheckConstraint("ck_rules_singleton", "id = 1"));
         e.Property(x => x.Id).ValueGeneratedNever();
         e.Property(x => x.PriceLimitPct).HasPrecision(5, 4);
@@ -121,7 +144,7 @@ internal sealed class ZoneConfig : IEntityTypeConfiguration<Zone>
     public void Configure(EntityTypeBuilder<Zone> e)
     {
         e.ToTable("zones", "config");
-        e.HasKey(x => x.Code);
+        e.TenantKey(nameof(Zone.Code));
     }
 }
 
@@ -130,7 +153,7 @@ internal sealed class ShelfConfig : IEntityTypeConfiguration<Shelf>
     public void Configure(EntityTypeBuilder<Shelf> e)
     {
         e.ToTable("shelves", "config");
-        e.HasKey(x => x.Code);
+        e.TenantKey(nameof(Shelf.Code));
         e.Property(x => x.Code).HasMaxLength(8);
         e.Ignore(x => x.Zone);
     }
@@ -141,7 +164,7 @@ internal sealed class SequenceConfig : IEntityTypeConfiguration<Sequence>
     public void Configure(EntityTypeBuilder<Sequence> e)
     {
         e.ToTable("sequences", "config");
-        e.HasKey(x => x.Name);
+        e.TenantKey(nameof(Sequence.Name));
     }
 }
 
@@ -152,10 +175,10 @@ internal sealed class CategoryConfig : IEntityTypeConfiguration<Category>
     public void Configure(EntityTypeBuilder<Category> e)
     {
         e.ToTable("categories", "catalog");
-        e.HasKey(x => x.Id);
+        e.TenantKey(nameof(Category.Id));
         e.Property(x => x.Id).HasMaxLength(60);
         e.OwnsMany(x => x.Fields, f => f.ToJson());
-        e.HasMany(x => x.Subs).WithOne().HasForeignKey(s => s.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        e.HasMany(x => x.Subs).WithOne().HasForeignKey(AutoStockDbContext.TenantColumn, nameof(Subcategory.CategoryId)).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -164,7 +187,7 @@ internal sealed class SubcategoryConfig : IEntityTypeConfiguration<Subcategory>
     public void Configure(EntityTypeBuilder<Subcategory> e)
     {
         e.ToTable("subcategories", "catalog");
-        e.HasKey(x => x.Id);
+        e.TenantKey(nameof(Subcategory.Id));
         e.Property(x => x.Id).HasMaxLength(60);
         e.OwnsMany(x => x.Fields, f => f.ToJson());
     }
@@ -175,7 +198,7 @@ internal sealed class SaleUnitConfig : IEntityTypeConfiguration<SaleUnit>
     public void Configure(EntityTypeBuilder<SaleUnit> e)
     {
         e.ToTable("sale_units", "catalog");
-        e.HasKey(x => x.Name);
+        e.TenantKey(nameof(SaleUnit.Name));
     }
 }
 
@@ -196,9 +219,11 @@ internal sealed class ProductConfig : IEntityTypeConfiguration<Product>
         e.HasIndex(x => x.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
         e.Property(x => x.Cost).UnitCost();
         e.Property(x => x.MinQty).Qty();
-        e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
-        e.HasOne<Subcategory>().WithMany().HasForeignKey(x => x.SubcategoryId).OnDelete(DeleteBehavior.Restrict);
-        e.HasOne<SaleUnit>().WithMany().HasForeignKey(x => x.SaleUnit).OnDelete(DeleteBehavior.Restrict);
+        // Categoría, subcategoría y unidad de venta son del mismo local que la pieza
+        e.Property<Guid>(AutoStockDbContext.TenantColumn);
+        e.HasOne<Category>().WithMany().HasForeignKey(AutoStockDbContext.TenantColumn, nameof(Product.CategoryId)).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<Subcategory>().WithMany().HasForeignKey(AutoStockDbContext.TenantColumn, nameof(Product.SubcategoryId)).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<SaleUnit>().WithMany().HasForeignKey(AutoStockDbContext.TenantColumn, nameof(Product.SaleUnit)).OnDelete(DeleteBehavior.Restrict);
         e.HasMany(x => x.Codes).WithOne().HasForeignKey(c => c.ProductId).OnDelete(DeleteBehavior.Cascade);
         e.HasMany(x => x.Suppliers).WithOne().HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Cascade);
         e.HasMany(x => x.Compatibilities).WithOne().HasForeignKey(c => c.ProductId).OnDelete(DeleteBehavior.Cascade);
@@ -663,7 +688,7 @@ internal sealed class InboxConfig : IEntityTypeConfiguration<InboxMessage>
     public void Configure(EntityTypeBuilder<InboxMessage> e)
     {
         e.ToTable("inbox", "integration");
-        e.HasKey(x => x.MessageId);
+        e.TenantKey(nameof(InboxMessage.MessageId));
     }
 }
 
@@ -672,7 +697,7 @@ internal sealed class IdempotencyConfig : IEntityTypeConfiguration<IdempotencyRe
     public void Configure(EntityTypeBuilder<IdempotencyRecord> e)
     {
         e.ToTable("idempotency", "integration");
-        e.HasKey(x => x.Key);
+        e.TenantKey(nameof(IdempotencyRecord.Key));
         e.HasIndex(x => x.CreatedAt);
     }
 }

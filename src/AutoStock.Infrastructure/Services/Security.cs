@@ -34,6 +34,8 @@ public static class Claims
     public const string PrincipalType = "ptype";
     public const string Role = "role";
     public const string Stamp = "stamp";
+    /// <summary>Autorepuesto (tenant) de la persona.</summary>
+    public const string Tenant = "local";
 }
 
 /// <summary>Token de acceso corto (JWT) y refresh opaco rotativo. En la base solo hay hashes.</summary>
@@ -44,7 +46,7 @@ public sealed class TokenService(IOptions<JwtOptions> options) : ITokenService
     public TimeSpan AccessLifetime => TimeSpan.FromMinutes(o.AccessMinutes);
     public TimeSpan RefreshLifetime => TimeSpan.FromDays(o.RefreshDays);
 
-    public string CreateAccessToken(Guid principalId, PrincipalType type, string name, string? email, Role? role, string securityStamp)
+    public string CreateAccessToken(Guid principalId, PrincipalType type, string name, string? email, Role? role, string securityStamp, Guid? tenantId)
     {
         var claims = new List<Claim>
         {
@@ -56,6 +58,7 @@ public sealed class TokenService(IOptions<JwtOptions> options) : ITokenService
         };
         if (email is not null) claims.Add(new Claim(JwtRegisteredClaimNames.Email, email));
         if (role is { } r) claims.Add(new Claim(Claims.Role, r.ToString().ToLowerInvariant()));
+        if (tenantId is { } t) claims.Add(new Claim(Claims.Tenant, t.ToString()));
         var creds = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(o.Key)), SecurityAlgorithms.HmacSha256);
         var now = DateTime.UtcNow;
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

@@ -48,6 +48,23 @@ public sealed class CurrentUser(IHttpContextAccessor http) : ICurrentUser
 }
 
 /// <summary>
+/// Local de la petición: el del token de la persona (AutoClient trabaja con el local principal). Los
+/// enlaces públicos, el inicio de sesión, las tareas y el panel de control lo fijan con Use.
+/// </summary>
+public sealed class TenantContext(IHttpContextAccessor http) : ITenantContext
+{
+    private Guid? chosen;
+
+    public Guid? TenantId => chosen ?? FromPrincipal(http.HttpContext?.User);
+
+    public void Use(Guid tenantId) => chosen = tenantId;
+
+    public static Guid? FromPrincipal(ClaimsPrincipal? p) =>
+        p?.FindFirstValue(Claims.PrincipalType) == "autoclient" ? AutoStock.Domain.Platform.Tenant.DefaultId
+        : Guid.TryParse(p?.FindFirstValue(Claims.Tenant), out var t) ? t : null;
+}
+
+/// <summary>
 /// Cuando cambia el rol, se desactiva la cuenta o se cierra sesión en todos lados, el sello de
 /// seguridad cambia y los tokens viejos dejan de servir (se revisa con caché de 30 s).
 /// </summary>
@@ -65,11 +82,13 @@ public static class StampValidation
             e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
             var db = ctx.HttpContext.RequestServices.GetRequiredService<AutoStockDbContext>();
             if (support)
-            {
-                var enabled = await db.Business.AsNoTracking().Select(b => b.SupportAccessEnabled).FirstOrDefaultAsync();
-                return enabled ? await db.SupportAccounts.AsNoTracking().Where(s => s.Id == id && s.IsActive).Select(s => s.SecurityStamp).FirstOrDefaultAsync() : null;
-            }
-            return await db.Users.AsNoTracking().Where(u => u.Id == id && u.IsActive).Select(u => u.SecurityStamp).FirstOrDefaultAsync();
+                return await db.SupportAccounts.AsNoTracking().Where(s => s.Id == id && s.IsActive).Select(s => s.SecurityStamp).FirstOrDefaultAsync();
+            // La persona sigue activa, en el local del token, y ese local no está suspendido
+            var tenant = TenantContext.FromPrincipal(p);
+            return await db.Users.IgnoreQueryFilters().AsNoTracking()
+                .Where(u => u.Id == id && u.IsActive && EF.Property<Guid>(u, AutoStockDbContext.TenantColumn) == tenant
+                    && db.Tenants.Any(t => t.Id == tenant && t.Status == AutoStock.Domain.Platform.TenantStatus.Activo))
+                .Select(u => u.SecurityStamp).FirstOrDefaultAsync();
         });
         if (current is null || current != stamp) ctx.Fail("sesión revocada");
     }

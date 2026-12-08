@@ -6,6 +6,7 @@ using AutoStock.Application.Catalog;
 using AutoStock.Application.Clients;
 using AutoStock.Application.History;
 using AutoStock.Application.Identity;
+using AutoStock.Application.Platform;
 using AutoStock.Application.Inventory;
 using AutoStock.Application.Purchasing;
 using AutoStock.Application.Returns;
@@ -40,6 +41,7 @@ public static class Endpoints
         MapPublic(api.MapGroup("/public").WithTags("Documentos públicos").AllowAnonymous().RequireRateLimiting("public"));
 
         var staff = api.MapGroup("").RequireAuthorization("staff");
+        MapPlatform(staff.MapGroup("/platform").WithTags("Panel de control"));
         MapUsers(staff.MapGroup("/users").WithTags("Usuarios"));
         MapSettings(staff.MapGroup("/settings").WithTags("Configuración"));
         MapCatalog(staff.MapGroup("/catalog").WithTags("Catálogo"));
@@ -58,6 +60,19 @@ public static class Endpoints
         staff.MapGet("/dashboard", (DashboardService s, CancellationToken ct) => s.GetAsync(ct)).WithTags("Panel");
 
         MapIntegration(api.MapGroup("/integrations/autoclient").WithTags("AutoClient").RequireAuthorization("autoclient"));
+    }
+
+    // ---- Panel de control (superadmin) -------------------------------------------------------
+
+    private static void MapPlatform(RouteGroupBuilder g)
+    {
+        g.MapGet("/tenants", (PlatformService s, CancellationToken ct) => s.ListAsync(ct));
+        g.MapPost("/tenants", (TenantInput input, PlatformService s, CancellationToken ct) => s.CreateAsync(input, ct));
+        g.MapPatch("/tenants/{id:guid}", (Guid id, TenantPatch patch, PlatformService s, CancellationToken ct) => s.UpdateAsync(id, patch, ct));
+        g.MapGet("/tenants/{id:guid}/users", (Guid id, PlatformService s, CancellationToken ct) => s.UsersAsync(id, ct));
+        g.MapPost("/tenants/{id:guid}/users", (Guid id, PlatformUserInput input, PlatformService s, CancellationToken ct) => s.CreateUserAsync(id, input, ct));
+        g.MapPatch("/tenants/{id:guid}/users/{userId:guid}", (Guid id, Guid userId, PlatformUserPatch patch, PlatformService s, CancellationToken ct) =>
+            s.UpdateUserAsync(id, userId, patch, ct));
     }
 
     // ---- Sesión ---------------------------------------------------------------------------

@@ -99,7 +99,7 @@ public sealed class OperationsFlowTests(ApiFixture api)
         var stock = await admin.GetOk<StockDto>($"/api/inventory/stock/{p.Id}");
         Assert.Equal(1, stock.A);
 
-        using var scope = api.Services.CreateScope();
+        using var scope = api.TenantScope();
         var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
         var events = await db.Outbox.Where(m => m.Type == "taller.pieza_entregada").ToListAsync(TestContext.Current.CancellationToken);
         Assert.Contains(events, m => m.Payload.Contains("OT-9001"));

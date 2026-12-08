@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ClientService>();
         services.AddScoped<SettingsService>();
         services.AddScoped<IdentityService>();
+        services.AddScoped<Platform.PlatformService>();
         services.AddScoped<HistoryService>();
         services.AddScoped<DashboardService>();
         return services;

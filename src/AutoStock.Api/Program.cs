@@ -34,6 +34,7 @@ builder.Services.AddInfrastructure(config);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<ITenantContext, TenantContext>();
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -132,11 +133,32 @@ app.MapAutoStock();
 // Migraciones y datos iniciales al arrancar (MIGRATE_ON_START=false para hacerlo aparte con el bundle)
 if (config.GetValue("MIGRATE_ON_START", true))
 {
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AutoStockDbContext>().Database.MigrateAsync();
-    await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
-    await scope.ServiceProvider.GetRequiredService<IdentityService>().EnsureSupportAccountAsync(config["SUPPORT_EMAIL"], config["SUPPORT_PASSWORD"], default);
-    await Bootstrap.EnsureFirstAdminAsync(scope.ServiceProvider, config);
+    var scopes = app.Services.GetRequiredService<IServiceScopeFactory>();
+    using (var scope = scopes.CreateScope())
+    {
+        await scope.ServiceProvider.GetRequiredService<AutoStockDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedGlobalAsync();
+        await scope.ServiceProvider.GetRequiredService<IdentityService>().EnsureSupportAccountAsync(config["SUPPORT_EMAIL"], config["SUPPORT_PASSWORD"], default);
+    }
+    // Cada local con sus datos iniciales (solo agrega lo que falta)
+    foreach (var tenant in await AutoStock.Api.Jobs.Tenants.AllAsync(scopes, default))
+    {
+        using var scope = AutoStock.Api.Jobs.Tenants.Scope(scopes, tenant);
+        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedTenantAsync();
+    }
+    // El primer Administrador es del local principal
+    using (var scope = AutoStock.Api.Jobs.Tenants.Scope(scopes, AutoStock.Domain.Platform.Tenant.DefaultId))
+    {
+        // En una base nueva el local principal toma el nombre comercial de su configuración
+        var db = scope.ServiceProvider.GetRequiredService<AutoStockDbContext>();
+        var main = await db.Tenants.FirstAsync(t => t.Id == AutoStock.Domain.Platform.Tenant.DefaultId);
+        if (main.Name == "Mi autorepuesto" && await db.Business.Select(b => b.TradeName).FirstOrDefaultAsync() is { Length: > 0 } trade)
+        {
+            main.Rename(trade);
+            await db.SaveChangesAsync();
+        }
+        await Bootstrap.EnsureFirstAdminAsync(scope.ServiceProvider, config);
+    }
 }
 
 app.Run();
@@ -159,7 +181,8 @@ internal static class Bootstrap
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
         if (user is null)
         {
-            if (await db.Users.AnyAsync()) return;
+            // Solo si el local principal no tiene cuentas y el correo no es de otro local
+            if (await db.Users.AnyAsync() || await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email)) return;
             user = new AutoStock.Domain.Identity.User(config["ADMIN_NAME"] ?? "Administrador", email,
                 AutoStock.Domain.Identity.Role.Admin, null, null, clock.Now);
             db.Users.Add(user);
