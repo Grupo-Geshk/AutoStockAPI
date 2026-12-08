@@ -167,4 +167,10 @@ public sealed class AppOptions
 {
     /// <summary>Dirección del front (para los enlaces que se mandan al cliente).</summary>
     public string PublicBaseUrl { get; set; } = "http://localhost:5174";
+
+    /// <summary>
+    /// Código por correo al entrar como Administrador. Sin valor (App__AdminLoginCode vacío) se activa
+    /// solo cuando hay correo configurado (Resend__ApiKey); true/false lo fuerza.
+    /// </summary>
+    public bool? AdminLoginCode { get; set; }
 }

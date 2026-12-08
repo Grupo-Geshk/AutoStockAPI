@@ -48,6 +48,7 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseSetting("DATABASE_URL", "");
             b.UseSetting("MIGRATE_ON_START", "true");
             b.UseSetting("Cors:Origins", "http://localhost");
+            b.UseSetting("App:AdminLoginCode", "true");
             b.ConfigureTestServices(s => s.AddSingleton<IEmailSender>(Mail));
         });
         _ = factory.Server; // arranca: migra y siembra

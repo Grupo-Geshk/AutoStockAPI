@@ -51,6 +51,13 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, ILogger<Outbox
         var clock = sp.GetRequiredService<IClock>();
         var fiscal = sp.GetRequiredService<IFiscalProvider>();
         var autoclient = sp.GetRequiredService<IAutoClientGateway>();
+        // Con reintentos de Npgsql (producción) la transacción tiene que ir dentro de la estrategia
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(ct, c => DispatchAsync(db, clock, fiscal, autoclient, c));
+    }
+
+    private async Task DispatchAsync(AutoStockDbContext db, IClock clock, IFiscalProvider fiscal, IAutoClientGateway autoclient, CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();
         var now = clock.Now;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);

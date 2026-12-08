@@ -37,7 +37,12 @@ public static class DependencyInjection
         services.Configure<EmailOptions>(config.GetSection("Resend"));
         services.Configure<AutoClientOptions>(config.GetSection("AutoClient"));
         services.Configure<AppOptions>(config.GetSection("App"));
-        services.AddSingleton(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppOptions>>().Value);
+        services.AddSingleton(sp =>
+        {
+            var app = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppOptions>>().Value;
+            app.AdminLoginCode ??= !string.IsNullOrWhiteSpace(config["Resend:ApiKey"]);
+            return app;
+        });
 
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();

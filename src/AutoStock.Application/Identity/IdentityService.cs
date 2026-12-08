@@ -49,7 +49,7 @@ public sealed class IdentityService(IAppDbContext db, IUnitOfWork uow, IPassword
             throw invalid;
         }
 
-        if (user.RequiresMfa && !await IsTrustedAsync(user.Id, PrincipalType.User, input.DeviceToken, ct))
+        if (user.RequiresMfa && app.AdminLoginCode != false && !await IsTrustedAsync(user.Id, PrincipalType.User, input.DeviceToken, ct))
         {
             var challenge = await SendOtpAsync(user.Id, PrincipalType.User, user.Email, user.FullName, ct);
             await db.SaveChangesAsync(ct);
