@@ -36,6 +36,7 @@ public interface IAppDbContext
     DbSet<Sequence> Sequences { get; }
 
     DbSet<Category> Categories { get; }
+    DbSet<ImportBatch> ImportBatches { get; }
     DbSet<Subcategory> Subcategories { get; }
     DbSet<SaleUnit> SaleUnits { get; }
     DbSet<Product> Products { get; }
@@ -86,6 +87,12 @@ public interface IAppDbContext
     DbSet<IdempotencyRecord> Idempotency { get; }
 
     DatabaseFacade Database { get; }
+
+    /// <summary>
+    /// Deja de seguir las entidades ya guardadas que cumplan la condición. Para procesos largos (la carga
+    /// de inventario): sin esto, cada SaveChanges revisa todo lo guardado antes y se vuelve más lento.
+    /// </summary>
+    void ReleaseTracked(Func<object, bool> which);
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 
     /// <summary>Local al que pertenece una fila ya cargada (columna tenant_id).</summary>
@@ -129,6 +136,8 @@ public interface ICurrentUser
 public interface ISequenceService
 {
     Task<string> NextAsync(string name, CancellationToken ct = default);
+    /// <summary>Reserva varios números seguidos con una sola consulta.</summary>
+    Task<List<string>> NextManyAsync(string name, int count, CancellationToken ct = default);
 }
 
 /// <summary>Ejecuta un caso de uso en una transacción. Si ya hay una abierta, la reutiliza.</summary>

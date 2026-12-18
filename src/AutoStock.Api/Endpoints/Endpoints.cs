@@ -209,6 +209,12 @@ public static class Endpoints
             return await s.ImportAsync(stream, apply == true, ct);
         }).DisableAntiforgery();
         g.MapPost("/lost-demand", (LostDemandInput input, CatalogService s, CancellationToken ct) => s.AddLostDemandAsync(input, ct));
+
+        // Asistente de carga de inventario: el front lee el Excel y manda el plan ya resuelto
+        g.MapGet("/loads", (InitialLoadService s, CancellationToken ct) => s.ListAsync(ct));
+        g.MapPost("/loads/check", (LoadPlan plan, InitialLoadService s, CancellationToken ct) => s.CheckAsync(plan, ct));
+        g.MapPost("/loads", (LoadPlan plan, InitialLoadService s, CancellationToken ct) => s.ApplyAsync(plan, ct)).Idempotent();
+        g.MapPost("/loads/{id:guid}/undo", (Guid id, InitialLoadService s, CancellationToken ct) => s.UndoAsync(id, ct)).Idempotent(false);
     }
 
     // ---- Bodega -------------------------------------------------------------------------------

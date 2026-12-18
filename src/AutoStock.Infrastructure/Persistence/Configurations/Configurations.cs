@@ -182,6 +182,22 @@ internal sealed class CategoryConfig : IEntityTypeConfiguration<Category>
     }
 }
 
+internal sealed class ImportBatchConfig : IEntityTypeConfiguration<ImportBatch>
+{
+    public void Configure(EntityTypeBuilder<ImportBatch> e)
+    {
+        e.ToTable("import_batches", "catalog");
+        e.HasIndex(x => x.Number).IsUnique();
+        e.Property(x => x.Number).HasMaxLength(20);
+        e.Property(x => x.FileName).HasMaxLength(200);
+        e.Property(x => x.PlanHash).HasMaxLength(64);
+        e.HasIndex(x => x.PlanHash);
+        e.HasIndex(x => x.GroupId);
+        e.Property(x => x.Units).Qty();
+        e.Property(x => x.Value).HasPrecision(14, 2);
+    }
+}
+
 internal sealed class SubcategoryConfig : IEntityTypeConfiguration<Subcategory>
 {
     public void Configure(EntityTypeBuilder<Subcategory> e)

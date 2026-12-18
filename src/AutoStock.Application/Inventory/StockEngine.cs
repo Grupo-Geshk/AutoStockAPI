@@ -72,7 +72,7 @@ public sealed class StockEngine(IAppDbContext db, ISequenceService seq, IClock c
     /// <summary>Entra mercancía: forma un grupo nuevo (o completa uno) y crea el código de cada unidad.</summary>
     public async Task<Lot> ReceiveAsync(StockState s, decimal qty, string code, LotOrigin origin, decimal unitCost, Actor by, string? reference,
         string? note, CancellationToken ct, Lot? into = null, Guid? purchaseOrderId = null, Guid? supplierId = null,
-        MovementType movement = MovementType.Entrada, bool flag = false)
+        MovementType movement = MovementType.Entrada, bool flag = false, string? lotNumber = null)
     {
         s.Product.EnsureQty(qty);
         EnsureLocation(code);
@@ -80,7 +80,7 @@ public sealed class StockEngine(IAppDbContext db, ISequenceService seq, IClock c
         var lot = into;
         if (lot is null)
         {
-            lot = new Lot(await seq.NextAsync(Domain.Settings.Sequences.Lote, ct), s.Product.Id, origin, unitCost, by, now, purchaseOrderId, supplierId, reference);
+            lot = new Lot(lotNumber ?? await seq.NextAsync(Domain.Settings.Sequences.Lote, ct), s.Product.Id, origin, unitCost, by, now, purchaseOrderId, supplierId, reference);
             db.Lots.Add(lot);
             s.Lots.Add(lot);
         }

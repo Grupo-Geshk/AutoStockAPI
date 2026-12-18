@@ -14,8 +14,8 @@ namespace AutoStock.Application.Catalog;
 
 public sealed record FieldDto(string Key, string Label, FieldType Type, bool Required, string? Placeholder, List<string>? Units, string? UnitMm, string? UnitIn, List<string> Options);
 public sealed record SubcategoryDto(string Id, string Name, List<string> Shelves, List<FieldDto> Fields);
-public sealed record CategoryDto(string Id, string Name, string? Examples, int Sort, List<string> Shelves, List<FieldDto> Fields, List<SubcategoryDto> Subs);
-public sealed record CategoryInput(string Id, string Name, string? Examples, int Sort, List<string>? Shelves);
+public sealed record CategoryDto(string Id, string Name, string? Examples, int Sort, List<string> Shelves, List<FieldDto> Fields, List<SubcategoryDto> Subs, bool Hidden = false);
+public sealed record CategoryInput(string Id, string Name, string? Examples, int Sort, List<string>? Shelves, bool? Hidden = null);
 public sealed record SubcategoryInput(string Id, string Name, List<string>? Shelves);
 public sealed record FieldsInput(List<FieldDto> Fields);
 public sealed record SaleUnitDto(string Name, bool AllowsDecimals);
@@ -57,6 +57,7 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
         var c = await db.Categories.Include(x => x.Subs).FirstOrDefaultAsync(x => x.Id == input.Id, ct);
         if (c is null) { c = new Category(input.Id, input.Name.Trim()); db.Categories.Add(c); }
         c.Name = input.Name.Trim(); c.Examples = input.Examples; c.Sort = input.Sort; c.Shelves = input.Shelves ?? c.Shelves;
+        if (input.Hidden is { } hidden) c.Hidden = hidden;
         await db.SaveChangesAsync(ct);
         return ToDto(c);
     }, ct);
@@ -376,7 +377,53 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
     private static FieldDto ToDto(FieldDef f) => new(f.Key, f.Label, f.Type, f.Required, f.Placeholder, f.Units, f.UnitMm, f.UnitIn, f.Options);
 
     private static CategoryDto ToDto(Category c) => new(c.Id, c.Name, c.Examples, c.Sort, c.Shelves, [.. c.Fields.Select(ToDto)],
-        [.. c.Subs.OrderBy(s => s.Name).Select(s => new SubcategoryDto(s.Id, s.Name, s.Shelves, [.. s.Fields.Select(ToDto)]))]);
+        [.. c.Subs.OrderBy(s => s.Name).Select(s => new SubcategoryDto(s.Id, s.Name, s.Shelves, [.. s.Fields.Select(ToDto)]))], c.Hidden);
 
     private static string Slug(string s) => System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), "[^a-z0-9-]", "");
+
+    /// <summary>
+    /// Clave estable a partir de un nombre: "Pastillas de freno" → "pastillas-de-freno". Sin acentos ni
+    /// espacios, como las que trae el catálogo de fábrica.
+    /// </summary>
+    public static string SlugOf(string name)
+    {
+        var d = name.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in d)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            sb.Append(ch is >= 'a' and <= 'z' or >= '0' and <= '9' ? ch : '-');
+        }
+        var slug = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
+        if (slug.Length > 50) slug = slug[..50].TrimEnd('-');
+        return slug.Length == 0 ? "categoria" : slug;
+    }
+
+    // ---- Carga masiva -------------------------------------------------------------------------
+
+    /// <summary>
+    /// Alta de pieza dentro de una carga de inventario: las reglas de CreateAsync, sin releer la ficha
+    /// (con miles de filas eso es lo que tarda). La categoría, la unidad y los montos ya vienen validados, y
+    /// los números de pieza y familia llegan reservados en bloque.
+    /// </summary>
+    internal Product CreateForImport(ProductInput input, SaleUnit unit, string sku, string familyCode)
+    {
+        var family = familyCode;
+        var p = new Product(sku, family, input.Name, input.CategoryId, input.SubcategoryId, unit.Name, unit.AllowsDecimals, clock.Now);
+        Apply(p, input);
+        var complete = p.Price > 0 && (p.Cost > 0 || !me.Can(Permission.VerCostos));
+        if (!complete) p.Status = ProductStatus.Borrador;
+        AddCodes(p, input.Oem, input.Alt);
+        db.Products.Add(p);
+        return p;
+    }
+
+    /// <summary>Precio, costo y mínimo de una pieza que ya existía (opción "actualizar" de la carga).</summary>
+    internal static void UpdateForImport(Product p, decimal? cost, decimal? price, decimal? min)
+    {
+        if (cost is { } c) p.Cost = Money.R2(c);
+        if (price is { } pr) p.Price = Money.R2(pr);
+        if (min is { } m) p.MinQty = m;
+        if (p.Status == ProductStatus.Borrador && p.Price > 0 && p.Cost > 0) p.Activate();
+    }
 }

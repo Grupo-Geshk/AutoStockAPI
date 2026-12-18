@@ -63,6 +63,19 @@ public sealed class SequenceService(AutoStockDbContext db) : ISequenceService
         return DocNumber.Format(r.Prefix, r.Value, r.Pad);
     }
 
+    public async Task<List<string>> NextManyAsync(string name, int count, CancellationToken ct = default)
+    {
+        if (count <= 0) return [];
+        if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("La numeración necesita una transacción.");
+        var tenant = db.CurrentTenantId;
+        var row = await db.Database.SqlQuery<SeqRow>(
+            $"UPDATE config.sequences SET next = next + {count} WHERE tenant_id = {tenant} AND name = {name} RETURNING prefix AS \"Prefix\", next - {count} AS \"Value\", pad AS \"Pad\"")
+            .ToListAsync(ct);
+        if (row.Count == 0) throw new InvalidOperationException($"No existe la secuencia '{name}'.");
+        var r = row[0];
+        return [.. Enumerable.Range(0, count).Select(i => DocNumber.Format(r.Prefix, r.Value + i, r.Pad))];
+    }
+
     private sealed record SeqRow(string Prefix, long Value, int Pad);
 }
 

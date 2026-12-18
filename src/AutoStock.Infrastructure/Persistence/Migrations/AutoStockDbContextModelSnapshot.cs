@@ -766,6 +766,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("examples");
 
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hidden");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -898,6 +902,130 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                     b.ToTable("compatibilities", "catalog", t =>
                         {
                             t.HasCheckConstraint("ck_compatibilities_status", "\"status\" IN ('pendiente','aprobada','insuficiente','incompatible','suspendida','universal')");
+                        });
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Catalog.ImportBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_id");
+
+                    b.Property<string>("ByName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("by_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("created_json");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("number");
+
+                    b.Property<int>("Part")
+                        .HasColumnType("integer")
+                        .HasColumnName("part");
+
+                    b.Property<int>("Parts")
+                        .HasColumnType("integer")
+                        .HasColumnName("parts");
+
+                    b.Property<string>("PlanHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_hash");
+
+                    b.Property<int>("ProductsCreated")
+                        .HasColumnType("integer")
+                        .HasColumnName("products_created");
+
+                    b.Property<int>("ProductsUpdated")
+                        .HasColumnType("integer")
+                        .HasColumnName("products_updated");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SummaryJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("summary_json");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("Units")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("units");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("value");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Undone", "AutoStock.Domain.Catalog.ImportBatch.Undone#Stamp", b1 =>
+                        {
+                            b1.Property<DateTimeOffset>("At")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("undone_at");
+
+                            b1.Property<Guid?>("ById")
+                                .HasColumnType("uuid")
+                                .HasColumnName("undone_by_id");
+
+                            b1.Property<string>("ByName")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("undone_by_name");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_import_batches");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_import_batches_group_id");
+
+                    b.HasIndex("PlanHash")
+                        .HasDatabaseName("ix_import_batches_plan_hash");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_import_batches_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_import_batches_number");
+
+                    b.ToTable("import_batches", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_import_batches_status", "\"status\" IN ('aplicada','deshecha')");
                         });
                 });
 
@@ -4736,6 +4864,16 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_compatibilities_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Catalog.ImportBatch", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_import_batches_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.LostDemand", b =>

@@ -68,6 +68,13 @@ public sealed class AutoStockDbContext : DbContext, IAppDbContext
     public DbSet<Sequence> Sequences => Set<Sequence>();
 
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+
+    public void ReleaseTracked(Func<object, bool> which)
+    {
+        foreach (var e in ChangeTracker.Entries().Where(e => e.State == EntityState.Unchanged && which(e.Entity)).ToList())
+            e.State = EntityState.Detached;
+    }
     public DbSet<Subcategory> Subcategories => Set<Subcategory>();
     public DbSet<SaleUnit> SaleUnits => Set<SaleUnit>();
     public DbSet<Product> Products => Set<Product>();
