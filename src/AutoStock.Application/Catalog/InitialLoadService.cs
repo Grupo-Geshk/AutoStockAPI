@@ -165,11 +165,13 @@ public sealed class InitialLoadService(IAppDbContext db, CatalogService catalog,
 
         // ---- Estanterías ------------------------------------------------------------------
         var shelves = await db.Shelves.ToListAsync(ct);
+        var bodegas = (await db.Zones.Select(z => z.Code).ToListAsync(ct)).ToHashSet();
         foreach (var sh in plan.Shelves ?? [])
         {
             var code = sh?.Code?.Trim().ToUpperInvariant() ?? "";
             if (!Locations.IsValid(code) || code.Count(ch => ch == '-') != 1) { errors.Add($"Estante \"{sh?.Code}\": va como A-01."); continue; }
             if (Locations.ZoneOf(code) == ZoneCode.C) { errors.Add($"Estante {code}: la carga no entra a Cuarentena (C)."); continue; }
+            if (!bodegas.Contains(Locations.BodegaOf(code))) { errors.Add($"Estante {code}: no existe la bodega {Locations.BodegaOf(code)}."); continue; }
             var name = string.IsNullOrWhiteSpace(sh!.Name) ? null : sh.Name.Trim();
             if (name is { Length: > 60 }) name = name[..60];
             var known = shelves.FirstOrDefault(x => x.Code == code);
@@ -241,6 +243,10 @@ public sealed class InitialLoadService(IAppDbContext db, CatalogService catalog,
                 if (pl.Qty < 0) errors.Add($"{label}: la cantidad no puede ser negativa.");
                 else if (!Locations.IsValid(pl.Code)) errors.Add($"{label}: la ubicación \"{pl.Code}\" no es válida (ejemplo: A-01-2).");
                 else if (Locations.ZoneOf(pl.Code) == ZoneCode.C) errors.Add($"{label}: la carga no entra a Cuarentena (C).");
+                else if (!bodegas.Contains(Locations.BodegaOf(pl.Code))) errors.Add($"{label}: no existe la bodega {Locations.BodegaOf(pl.Code)} (ubicación {pl.Code}).");
+                else if (pl.Code.Split('-') is [_, _, var lv] && int.TryParse(lv, out var level)
+                         && shelves.FirstOrDefault(x => x.Code == Locations.ShelfOf(pl.Code)) is { } rack && rack.Levels < level)
+                    rack.Levels = Math.Min(level, Shelf.MaxLevels);
                 var decimals = p.Mode == LoadMode.Crear ? unit?.AllowsDecimals : existing.GetValueOrDefault(p.ExistingId ?? Guid.Empty) is { } ex ? !ex.TrackUnits : null;
                 if (decimals == false && pl.Qty != decimal.Truncate(pl.Qty)) errors.Add($"{label}: {unit?.Name ?? "esa unidad"} no admite decimales en la cantidad.");
             }

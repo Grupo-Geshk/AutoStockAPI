@@ -65,43 +65,60 @@ public sealed class BusinessRules : IAudited
     public string AuditRef => "Reglas del negocio";
 }
 
-/// <summary>Zonas de la bodega. Las reglas son fijas; el nombre se puede cambiar.</summary>
+/// <summary>Tipo de bodega. Las reglas son fijas: A se vende, B es solo del Taller, C es Cuarentena.</summary>
 public enum ZoneCode { A, B, C }
 
+/// <summary>
+/// Bodega (zona) del local. Su código empieza con la letra de su tipo: A, B y C son las de siempre;
+/// las que se agregan llevan número (A2, A3, B2…). El nombre y la ayuda se pueden cambiar.
+/// </summary>
 public sealed class Zone
 {
-    private Zone() { Name = Hint = ""; }
-    public Zone(ZoneCode code, string name, string hint) { Code = code; Name = name; Hint = hint; }
-    public ZoneCode Code { get; private set; }
+    private Zone() { Code = Name = Hint = ""; }
+    public Zone(string code, ZoneCode kind, string name, string hint) { Code = code.ToUpperInvariant(); Kind = kind; Name = name; Hint = hint; }
+    public string Code { get; private set; }
+    public ZoneCode Kind { get; private set; }
     public string Name { get; set; }
     public string Hint { get; set; }
+
+    /// <summary>A, B y C vienen con el sistema: se renombran pero no se borran.</summary>
+    public bool IsBase => Code.Length == 1;
 
     /// <summary>A: se vende y la usa el Taller. B: exclusiva del Taller. C: Cuarentena, nunca se vende.</summary>
     public static bool SellsAtCounter(ZoneCode z) => z == ZoneCode.A;
     public static bool ServesWorkshop(ZoneCode z) => z is ZoneCode.A or ZoneCode.B;
 }
 
-/// <summary>Estantería (A-01, B-02). El nombre es opcional.</summary>
+/// <summary>Estantería (A-01, A2-03). El nombre es opcional; Levels son sus subdivisiones (A-01-1 … A-01-n).</summary>
 public sealed class Shelf
 {
+    public const int MaxLevels = 30;
     private Shelf() { Code = ""; }
-    public Shelf(string code, string? name) { Code = code.ToUpperInvariant(); Name = name; }
+    public Shelf(string code, string? name, int levels = 1) { Code = code.ToUpperInvariant(); Name = name; Levels = Math.Clamp(levels, 1, MaxLevels); }
     public string Code { get; private set; }
     public string? Name { get; set; }
+    public int Levels { get; set; } = 1;
     public ZoneCode Zone => Locations.ZoneOf(Code);
+    public string Bodega => Locations.BodegaOf(Code);
 }
 
 public static class Locations
 {
-    /// <summary>A-01-2 → estante A-01, zona A.</summary>
+    /// <summary>A-01-2 → estante A-01, tipo A. A2-01-2 → bodega A2, también de tipo A.</summary>
     public static ZoneCode ZoneOf(string code) => code.Length > 0 && Enum.TryParse<ZoneCode>(code[..1], true, out var z)
         ? z
         : throw Rule.Invalid("ubicacion.invalida", $"La ubicación {code} no es válida.");
 
     public static string ShelfOf(string code) => string.Join('-', code.Split('-').Take(2));
 
+    /// <summary>A2-01-3 → A2 (la bodega).</summary>
+    public static string BodegaOf(string code) => code.Split('-')[0].ToUpperInvariant();
+
+    public static bool IsBodega(string code) =>
+        System.Text.RegularExpressions.Regex.IsMatch(code, @"^[ABC]([2-9]|[1-9]\d)?$");
+
     public static bool IsValid(string code) =>
-        System.Text.RegularExpressions.Regex.IsMatch(code, @"^[ABC]-\d{2}(-\d{1,2})?$");
+        System.Text.RegularExpressions.Regex.IsMatch(code, @"^[ABC]([2-9]|[1-9]\d)?-\d{2}(-\d{1,2})?$");
 
     /// <summary>Ubicación por defecto cuando no se indicó (la de la ficha si es de esa zona).</summary>
     public static string DefaultFor(string? productLocation, ZoneCode zone) =>

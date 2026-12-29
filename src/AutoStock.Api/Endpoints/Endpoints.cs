@@ -15,6 +15,7 @@ using AutoStock.Application.Settings;
 using AutoStock.Application.Workshop;
 using AutoStock.Domain.Approvals;
 using AutoStock.Domain.Catalog;
+using AutoStock.Domain.Common;
 using AutoStock.Domain.Inventory;
 using AutoStock.Domain.Purchasing;
 using AutoStock.Domain.Sales;
@@ -26,7 +27,6 @@ namespace AutoStock.Api.Endpoints;
 public sealed record RefreshBody(string RefreshToken);
 public sealed record VerifyCodeBody(bool Ok, string? Note);
 public sealed record StatusBody(ProductStatus Status);
-public sealed record ShelfBody(string? Name);
 public sealed record TallerImportBody(string AutoclientId);
 
 /// <summary>Rutas de la API. Cada una llama a un caso de uso; los permisos los revisa el servicio.</summary>
@@ -39,6 +39,15 @@ public static class Endpoints
         var api = app.MapGroup("/api");
         MapAuth(api.MapGroup("/auth").WithTags("Sesión"));
         MapPublic(api.MapGroup("/public").WithTags("Documentos públicos").AllowAnonymous().RequireRateLimiting("public"));
+        // Fotos de repuestos: se piden desde <img>, sin sesión; el id no se adivina y no cambian nunca
+        api.MapGet("/photos/{id:guid}", async (Guid id, string? size, PhotoService s, HttpContext http, CancellationToken ct) =>
+        {
+            var f = await s.FileAsync(id, size == "thumb", ct);
+            if (f is null) return Results.NotFound();
+            http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return Results.File(f.Data, f.ContentType);
+        }).AllowAnonymous().RequireRateLimiting("photos").WithTags("Catálogo");
 
         var staff = api.MapGroup("").RequireAuthorization("staff");
         MapPlatform(staff.MapGroup("/platform").WithTags("Panel de control"));
@@ -136,6 +145,13 @@ public static class Endpoints
         return Results.File(pdf, "application/pdf");
     }
 
+    private static async Task<byte[]> Bytes(IFormFile f, CancellationToken ct)
+    {
+        using var ms = new MemoryStream((int)f.Length);
+        await f.CopyToAsync(ms, ct);
+        return ms.ToArray();
+    }
+
     private static void MapPublic(RouteGroupBuilder g)
     {
         g.MapGet("/quotes/{token}", (string token, bool? preview, PublicDocuments s, CancellationToken ct) => s.QuoteAsync(token, preview == true, ct));
@@ -169,8 +185,12 @@ public static class Endpoints
         g.MapPut("/business", (BusinessDto input, SettingsService s, CancellationToken ct) => s.SetBusinessAsync(input, ct));
         g.MapPut("/billing", (BillingDto input, SettingsService s, CancellationToken ct) => s.SetBillingAsync(input, ct));
         g.MapPut("/rules", (RulesDto input, SettingsService s, CancellationToken ct) => s.SetRulesAsync(input, ct));
-        g.MapPut("/zones/{code}", (ZoneCode code, ZoneDto input, SettingsService s, CancellationToken ct) => s.SetZoneAsync(code, input, ct));
-        g.MapPut("/shelves/{code}", (string code, ShelfBody body, SettingsService s, CancellationToken ct) => s.SetShelfAsync(code, body.Name, ct));
+        g.MapPost("/zones", (ZoneInput input, SettingsService s, CancellationToken ct) => s.AddZoneAsync(input, ct));
+        g.MapPut("/zones/{code}", (string code, ZoneDto input, SettingsService s, CancellationToken ct) => s.SetZoneAsync(code, input, ct));
+        g.MapDelete("/zones/{code}", (string code, SettingsService s, CancellationToken ct) => s.RemoveZoneAsync(code, ct));
+        g.MapPost("/shelves", (ShelfInput input, SettingsService s, CancellationToken ct) => s.AddShelfAsync(input, ct));
+        g.MapPut("/shelves/{code}", (string code, ShelfPatch body, SettingsService s, CancellationToken ct) => s.SetShelfAsync(code, body, ct));
+        g.MapDelete("/shelves/{code}", (string code, SettingsService s, CancellationToken ct) => s.RemoveShelfAsync(code, ct));
     }
 
     // ---- Catálogo -----------------------------------------------------------------------------
@@ -208,6 +228,14 @@ public static class Endpoints
             await using var stream = file.OpenReadStream();
             return await s.ImportAsync(stream, apply == true, ct);
         }).DisableAntiforgery();
+        g.MapGet("/products/{id:guid}/photos", (Guid id, PhotoService s, CancellationToken ct) => s.ListAsync(id, ct));
+        g.MapPost("/products/{id:guid}/photos", async (Guid id, IFormFile file, IFormFile? thumb, PhotoService s, CancellationToken ct) =>
+        {
+            if (file.Length > ProductPhoto.MaxBytes) throw Rule.Invalid("foto.grande", "La imagen pesa más de 3 MB.");
+            return await s.AddAsync(id, await Bytes(file, ct), thumb is null || thumb.Length > ProductPhoto.MaxThumbBytes ? null : await Bytes(thumb, ct), ct);
+        }).DisableAntiforgery();
+        g.MapPut("/products/{id:guid}/photos/{photo:guid}/main", (Guid id, Guid photo, PhotoService s, CancellationToken ct) => s.MakeMainAsync(id, photo, ct));
+        g.MapDelete("/products/{id:guid}/photos/{photo:guid}", (Guid id, Guid photo, PhotoService s, CancellationToken ct) => s.RemoveAsync(id, photo, ct));
         g.MapPost("/lost-demand", (LostDemandInput input, CatalogService s, CancellationToken ct) => s.AddLostDemandAsync(input, ct));
 
         // Asistente de carga de inventario: el front lee el Excel y manda el plan ya resuelto

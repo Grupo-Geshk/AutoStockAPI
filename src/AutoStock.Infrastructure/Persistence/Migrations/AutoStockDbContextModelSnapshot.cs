@@ -1338,6 +1338,76 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AutoStock.Domain.Catalog.ProductPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_id");
+
+                    b.Property<string>("ByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("by_name");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer")
+                        .HasColumnName("size");
+
+                    b.Property<int>("Sort")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<byte[]>("Thumb")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("thumb");
+
+                    b.Property<string>("ThumbType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("thumb_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_photos");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_product_photos_tenant_id");
+
+                    b.HasIndex("ProductId", "Sort")
+                        .HasDatabaseName("ix_product_photos_product_id_sort");
+
+                    b.ToTable("product_photos", "catalog");
+                });
+
             modelBuilder.Entity("AutoStock.Domain.Catalog.ProductSupplier", b =>
                 {
                     b.Property<Guid>("ProductId")
@@ -4460,6 +4530,12 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(8)")
                         .HasColumnName("code");
 
+                    b.Property<int>("Levels")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("levels");
+
                     b.Property<string>("Name")
                         .HasColumnType("text")
                         .HasColumnName("name");
@@ -4480,14 +4556,20 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnName("tenant_id");
 
                     b.Property<string>("Code")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
                         .HasColumnName("code");
 
                     b.Property<string>("Hint")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("hint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -4502,7 +4584,7 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
 
                     b.ToTable("zones", "config", t =>
                         {
-                            t.HasCheckConstraint("ck_zones_code", "\"code\" IN ('a','b','c')");
+                            t.HasCheckConstraint("ck_zones_kind", "\"kind\" IN ('a','b','c')");
                         });
                 });
 
@@ -4937,6 +5019,23 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_product_codes_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("AutoStock.Domain.Catalog.ProductPhoto", b =>
+                {
+                    b.HasOne("AutoStock.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_photos_products_product_id");
+
+                    b.HasOne("AutoStock.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_photos_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("AutoStock.Domain.Catalog.ProductSupplier", b =>

@@ -69,6 +69,7 @@ public sealed class AutoStockDbContext : DbContext, IAppDbContext
 
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+    public DbSet<ProductPhoto> ProductPhotos => Set<ProductPhoto>();
 
     public void ReleaseTracked(Func<object, bool> which)
     {

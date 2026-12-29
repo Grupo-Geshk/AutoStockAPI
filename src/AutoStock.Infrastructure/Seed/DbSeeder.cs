@@ -59,9 +59,9 @@ public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log) : Aut
 
     private static readonly Zone[] DefaultZones =
     [
-        new(ZoneCode.A, "Venta", "Se vende en mostrador y también la usa el Taller."),
-        new(ZoneCode.B, "Taller", "Reservada para el Taller: no se vende en mostrador."),
-        new(ZoneCode.C, "Cuarentena", "Devoluciones, dañadas o por revisar: nunca se vende."),
+        new("A", ZoneCode.A, "Venta", "Se vende en mostrador y también la usa el Taller."),
+        new("B", ZoneCode.B, "Taller", "Reservada para el Taller: no se vende en mostrador."),
+        new("C", ZoneCode.C, "Cuarentena", "Devoluciones, dañadas o por revisar: nunca se vende."),
     ];
 
     private static List<FieldDef> Fields(List<SeedField>? fields) => [.. (fields ?? []).Select(f => new FieldDef

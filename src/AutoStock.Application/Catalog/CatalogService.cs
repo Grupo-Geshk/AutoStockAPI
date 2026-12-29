@@ -29,7 +29,7 @@ public sealed record ProductListItem(Guid Id, string Key, string FamilyCode, str
 public sealed record ProductDto(Guid Id, string Key, string FamilyCode, string Name, string? Brand, bool BrandPending, string CategoryId, string? SubcategoryId, string SaleUnit,
     bool TrackUnits, string? UnitSystem, string? Barcode, decimal? Cost, decimal Price, decimal MinQty, ProductStatus Status, bool IsSpecial, bool OemPending, string? Note,
     string? Location, DateTimeOffset? LastCountAt, JsonElement Specs, List<CodeDto> Codes, List<Guid> Suppliers, List<CompatDto> Compatibilities, Availability Stock,
-    List<ProductListItem> Siblings);
+    List<ProductListItem> Siblings, List<Guid>? Photos = null);
 public sealed record ProductInput(string Name, string? Brand, bool BrandPending, string CategoryId, string? SubcategoryId, string SaleUnit, string? UnitSystem, string? Barcode,
     decimal? Cost, decimal? Price, decimal MinQty, bool IsSpecial, bool OemPending, string? Note, string? Location, JsonElement? Specs, List<string>? Oem, List<string>? Alt,
     string? FamilyCode);
@@ -144,7 +144,17 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
             .FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw Rule.NotFound("pieza", "No existe esa pieza.");
         var siblings = await db.Products.AsNoTracking().Where(x => x.FamilyCode == p.FamilyCode && x.Id != p.Id).ToListAsync(ct);
         var stock = await AvailabilityAsync([p.Id, .. siblings.Select(s => s.Id)], ct);
-        return ToDto(p, stock, me.Can(Permission.VerCostos), [.. siblings.Select(s => ToItem(s, stock, null))]);
+        var photos = await PhotoIdsAsync([p.Id], ct);
+        return ToDto(p, stock, me.Can(Permission.VerCostos), [.. siblings.Select(s => ToItem(s, stock, null))]) with { Photos = photos.GetValueOrDefault(p.Id, []) };
+    }
+
+    /// <summary>Ids de las fotos de cada repuesto, la principal primero (sin los bytes).</summary>
+    private async Task<Dictionary<Guid, List<Guid>>> PhotoIdsAsync(List<Guid>? ids, CancellationToken ct)
+    {
+        var q = db.ProductPhotos.AsNoTracking();
+        if (ids is not null) q = q.Where(x => ids.Contains(x.ProductId));
+        var rows = await q.OrderBy(x => x.ProductId).ThenBy(x => x.Sort).ThenBy(x => x.CreatedAt).Select(x => new { x.ProductId, x.Id }).ToListAsync(ct);
+        return rows.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
     }
 
     /// <summary>Todas las fichas completas de una vez (la app las carga al abrir).</summary>
@@ -155,7 +165,8 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
             .OrderBy(x => x.Key).ToListAsync(ct);
         var stock = await AvailabilityAsync([.. ps.Select(x => x.Id)], ct);
         var costs = me.Can(Permission.VerCostos);
-        return [.. ps.Select(p => ToDto(p, stock, costs, []))];
+        var photos = await PhotoIdsAsync(null, ct);
+        return [.. ps.Select(p => ToDto(p, stock, costs, []) with { Photos = photos.GetValueOrDefault(p.Id, []) })];
     }
 
     private static ProductDto ToDto(Product p, Dictionary<Guid, Availability> stock, bool costs, List<ProductListItem> siblings)

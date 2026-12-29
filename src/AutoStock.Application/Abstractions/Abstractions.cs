@@ -37,6 +37,7 @@ public interface IAppDbContext
 
     DbSet<Category> Categories { get; }
     DbSet<ImportBatch> ImportBatches { get; }
+    DbSet<ProductPhoto> ProductPhotos { get; }
     DbSet<Subcategory> Subcategories { get; }
     DbSet<SaleUnit> SaleUnits { get; }
     DbSet<Product> Products { get; }

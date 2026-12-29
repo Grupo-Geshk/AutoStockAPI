@@ -139,7 +139,7 @@ public sealed class InventoryService(IAppDbContext db, StockEngine stock, IUnitO
         Guard.Require(me, Permission.Bodega);
         var (u, s) = await LoadUnitAsync(unitCode, ct);
         Rule.Ensure(u.InStock && u.Zone == ZoneCode.C, "unidad.no_en_cuarentena", "La unidad no está en Cuarentena.");
-        var to = input.To is { } t && t.StartsWith("A-", StringComparison.OrdinalIgnoreCase) ? t.ToUpperInvariant() : Locations.DefaultFor(s.Product.Location, ZoneCode.A);
+        var to = input.To?.Trim().ToUpperInvariant() is { } t && Locations.IsValid(t) && Locations.ZoneOf(t) == ZoneCode.A ? t : Locations.DefaultFor(s.Product.Location, ZoneCode.A);
         var lot = s.Lots.First(l => l.Id == u.LotId);
         stock.Move(s, [new Pick(lot.Id, lot.Number, u.Location!, 1, [u.Code])], to, me.Actor, u.Code, input.Note ?? "Inspeccionada: apta para la venta");
         await db.SaveChangesAsync(ct);

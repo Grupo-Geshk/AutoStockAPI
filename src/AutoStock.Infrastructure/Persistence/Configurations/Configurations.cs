@@ -145,6 +145,8 @@ internal sealed class ZoneConfig : IEntityTypeConfiguration<Zone>
     {
         e.ToTable("zones", "config");
         e.TenantKey(nameof(Zone.Code));
+        e.Property(x => x.Code).HasMaxLength(4);
+        e.Ignore(x => x.IsBase);
     }
 }
 
@@ -155,7 +157,9 @@ internal sealed class ShelfConfig : IEntityTypeConfiguration<Shelf>
         e.ToTable("shelves", "config");
         e.TenantKey(nameof(Shelf.Code));
         e.Property(x => x.Code).HasMaxLength(8);
+        e.Property(x => x.Levels).HasDefaultValue(1);
         e.Ignore(x => x.Zone);
+        e.Ignore(x => x.Bodega);
     }
 }
 
@@ -179,6 +183,19 @@ internal sealed class CategoryConfig : IEntityTypeConfiguration<Category>
         e.Property(x => x.Id).HasMaxLength(60);
         e.OwnsMany(x => x.Fields, f => f.ToJson());
         e.HasMany(x => x.Subs).WithOne().HasForeignKey(AutoStockDbContext.TenantColumn, nameof(Subcategory.CategoryId)).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class ProductPhotoConfig : IEntityTypeConfiguration<ProductPhoto>
+{
+    public void Configure(EntityTypeBuilder<ProductPhoto> e)
+    {
+        e.ToTable("product_photos", "catalog");
+        e.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(x => new { x.ProductId, x.Sort });
+        e.Property(x => x.ContentType).HasMaxLength(20);
+        e.Property(x => x.ThumbType).HasMaxLength(20);
+        e.Property(x => x.ByName).HasMaxLength(120);
     }
 }
 
