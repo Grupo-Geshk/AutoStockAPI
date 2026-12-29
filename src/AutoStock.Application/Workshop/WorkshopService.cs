@@ -108,7 +108,7 @@ public sealed class WorkshopService(IAppDbContext db, StockEngine stock, IUnitOf
         var s = await stock.LoadAsync(r.ProductId, ct);
         r.MarkReturned(me.Actor, clock.Now);
         var picks = Json.Read<List<Pick>>(r.PicksJson) ?? [];
-        await stock.PutBackAsync(s, r.Qty, Locations.DefaultFor(null, ZoneCode.C), LotOrigin.Devolucion, me.Actor, $"{r.Number} · {r.WorkOrder}", "Devuelta sin usar por el Taller",
+        await stock.PutBackAsync(s, r.Qty, await stock.PlaceAsync(null, null, ZoneCode.C, ct), LotOrigin.Devolucion, me.Actor, $"{r.Number} · {r.WorkOrder}", "Devuelta sin usar por el Taller",
             MovementType.Devolucion, ct, [.. picks.SelectMany(p => p.Units)], picks.FirstOrDefault()?.LotId);
         db.Enqueue("taller.pieza_devuelta", Event(r, s.Product.Key), clock.Now);
         await db.SaveChangesAsync(ct);

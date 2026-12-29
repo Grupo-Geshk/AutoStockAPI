@@ -142,7 +142,7 @@ public sealed class CountService(IAppDbContext db, StockEngine stock, InventoryS
                             acc.List.Add(new Pick(x.Lot.Id, x.Lot.Number, l.Code, take, units));
                             return (acc.Need - take, acc.List);
                         }).List;
-                    stock.Move(s, picks, Locations.DefaultFor(null, ZoneCode.C), me.Actor, c.Number, note);
+                    stock.Move(s, picks, await stock.PlaceAsync(null, null, ZoneCode.C, ct), me.Actor, c.Number, note);
                 }
                 cuarentena++;
             }

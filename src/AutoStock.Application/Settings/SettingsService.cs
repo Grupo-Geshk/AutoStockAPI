@@ -19,6 +19,8 @@ public sealed record ZoneInput(ZoneCode Kind, string Name, string? Hint);
 public sealed record ShelfDto(string Code, string? Name, int Levels = 1);
 public sealed record ShelfInput(string Zone, string? Name, int? Levels);
 public sealed record ShelfPatch(string? Name, int? Levels);
+/// <summary>Resultado de empezar de cero: cuántas bodegas y estanterías se quitaron y cuáles quedaron.</summary>
+public sealed record ResetResult(int ZonesRemoved, int ShelvesRemoved, List<string> Kept, SettingsDto Settings);
 public sealed record SettingsDto(BusinessDto Business, BillingDto Billing, RulesDto Rules, List<ZoneDto> Zones, List<ShelfDto> Shelves);
 
 /// <summary>Configuración del negocio: datos, facturación, reglas, zonas y estantes. La edita un Administrador.</summary>
@@ -90,8 +92,8 @@ public sealed class SettingsService(IAppDbContext db, IUnitOfWork uow, ICurrentU
     }, ct);
 
     /// <summary>
-    /// Bodega nueva del tipo indicado (A2, A3, B2…). Nace con su estantería 01 y la subdivisión 1,
-    /// para que se pueda guardar mercancía en ella de inmediato.
+    /// Bodega nueva del tipo indicado. Su código es la letra del tipo (A) o, si ya está, A2, A3… Nace con su
+    /// estantería 01 y el estante 1, para que se pueda guardar mercancía en ella de inmediato.
     /// </summary>
     public Task<SettingsDto> AddZoneAsync(ZoneInput i, CancellationToken ct) => uow.InTransactionAsync(async () =>
     {
@@ -102,23 +104,21 @@ public sealed class SettingsService(IAppDbContext db, IUnitOfWork uow, ICurrentU
         Rule.Ensure(!all.Any(z => string.Equals(z.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)), "bodega.repetida", $"Ya hay una bodega llamada {name}.");
         var letter = i.Kind.ToString();
         var used = all.Where(z => z.Kind == i.Kind).Select(z => z.Code).ToHashSet();
-        var n = Enumerable.Range(2, 98).FirstOrDefault(k => !used.Contains($"{letter}{k}"));
-        Rule.Ensure(n > 0, "bodega.limite", "Ya no caben más bodegas de ese tipo.");
-        var code = $"{letter}{n}";
-        db.Zones.Add(new Zone(code, i.Kind, name, Clip(i.Hint ?? "", 160)));
+        var code = new[] { letter }.Concat(Enumerable.Range(2, 98).Select(k => $"{letter}{k}")).FirstOrDefault(c => !used.Contains(c));
+        Rule.Ensure(code is not null, "bodega.limite", "Ya no caben más bodegas de ese tipo.");
+        db.Zones.Add(new Zone(code!, i.Kind, name, Clip(i.Hint ?? "", 160)));
         // Por si quedó una estantería suelta de una bodega borrada con el mismo código
         if (!await db.Shelves.AnyAsync(s => s.Code == $"{code}-01", ct)) db.Shelves.Add(new Shelf($"{code}-01", null, 1));
         await db.SaveChangesAsync(ct);
         return await GetAsync(ct);
     }, ct);
 
-    /// <summary>Quita una bodega agregada (no A, B ni C) si no le queda mercancía ni conteos abiertos.</summary>
+    /// <summary>Quita una bodega (cualquiera, también las de siempre) si no le queda mercancía ni conteos abiertos.</summary>
     public Task<SettingsDto> RemoveZoneAsync(string code, CancellationToken ct) => uow.InTransactionAsync(async () =>
     {
         Guard.Require(me, Permission.Usuarios);
         code = code.Trim().ToUpperInvariant();
         var z = await db.Zones.FirstOrDefaultAsync(x => x.Code == code, ct) ?? throw Rule.NotFound("bodega", $"No existe la bodega {code}.");
-        Rule.Ensure(!z.IsBase, "bodega.base", "Esta bodega viene con el sistema: se le puede cambiar el nombre, pero no quitar.");
         var prefix = code + "-";
         await EnsureEmptyAsync(prefix, $"La bodega {z.Name}", ct);
         await db.Shelves.Where(s => s.Code.StartsWith(prefix)).ExecuteDeleteAsync(ct);
@@ -173,17 +173,37 @@ public sealed class SettingsService(IAppDbContext db, IUnitOfWork uow, ICurrentU
         return await GetAsync(ct);
     }, ct);
 
-    /// <summary>Quita una estantería vacía. La 01 de A, B y C se queda: es donde cae la mercancía sin ubicación.</summary>
+    /// <summary>Quita una estantería vacía.</summary>
     public Task<SettingsDto> RemoveShelfAsync(string code, CancellationToken ct) => uow.InTransactionAsync(async () =>
     {
         Guard.Require(me, Permission.Usuarios);
         code = code.Trim().ToUpperInvariant();
-        Rule.Ensure(code is not ("A-01" or "B-01" or "C-01"), "estante.base", "Esta estantería es donde cae la mercancía sin ubicación: se puede renombrar, pero no quitar.");
         var s = await db.Shelves.FirstOrDefaultAsync(x => x.Code == code, ct) ?? throw Rule.NotFound("estante", $"No existe la estantería {code}.");
         await EnsureEmptyAsync(code + "-", $"La estantería {s.Name ?? code}", ct, exact: code);
         db.Shelves.Remove(s);
         await db.SaveChangesAsync(ct);
         return await GetAsync(ct);
+    }, ct);
+
+    /// <summary>
+    /// Empezar de cero: quita todas las estanterías y bodegas vacías. Lo que tiene mercancía o un conteo
+    /// abierto se queda, con las estanterías que lo guardan.
+    /// </summary>
+    public Task<ResetResult> ResetPlacesAsync(CancellationToken ct) => uow.InTransactionAsync(async () =>
+    {
+        Guard.Require(me, Permission.Usuarios);
+        var busy = await db.LotPlaces.Where(p => p.Qty > 0).Select(p => p.Code).Distinct().ToListAsync(ct);
+        var counting = await db.Counts.Where(c => c.Status == CountStatus.EnCurso).Select(c => c.Shelf).ToListAsync(ct);
+        bool InUse(string prefix) => busy.Any(c => c.StartsWith(prefix)) || counting.Any(c => c == prefix.TrimEnd('-') || c.StartsWith(prefix));
+        var shelves = await db.Shelves.ToListAsync(ct);
+        var goneShelves = shelves.Where(s => !InUse(s.Code + "-")).ToList();
+        var zones = await db.Zones.ToListAsync(ct);
+        var goneZones = zones.Where(z => !InUse(z.Code + "-")).ToList();
+        db.Shelves.RemoveRange(goneShelves);
+        db.Zones.RemoveRange(goneZones);
+        await db.SaveChangesAsync(ct);
+        var kept = zones.Except(goneZones).Select(z => z.Name).Order().ToList();
+        return new ResetResult(goneZones.Count, goneShelves.Count, kept, await GetAsync(ct));
     }, ct);
 
     private async Task<List<string>> BusyCodesAsync(string prefix, CancellationToken ct, string? exact = null) =>

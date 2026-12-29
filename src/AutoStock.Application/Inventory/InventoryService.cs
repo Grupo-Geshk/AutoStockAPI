@@ -129,7 +129,7 @@ public sealed class InventoryService(IAppDbContext db, StockEngine stock, IUnitO
         var (u, s) = await LoadUnitAsync(unitCode, ct);
         Rule.Ensure(u.InStock && u.Zone != ZoneCode.C, "unidad.no_movible", "La unidad no está en una zona de venta.");
         var lot = s.Lots.First(l => l.Id == u.LotId);
-        stock.Move(s, [new Pick(lot.Id, lot.Number, u.Location!, 1, [u.Code])], Locations.DefaultFor(null, ZoneCode.C), me.Actor, u.Code, input.Reason);
+        stock.Move(s, [new Pick(lot.Id, lot.Number, u.Location!, 1, [u.Code])], await stock.PlaceAsync(null, null, ZoneCode.C, ct), me.Actor, u.Code, input.Reason);
         await db.SaveChangesAsync(ct);
     }, ct);
 
@@ -139,7 +139,7 @@ public sealed class InventoryService(IAppDbContext db, StockEngine stock, IUnitO
         Guard.Require(me, Permission.Bodega);
         var (u, s) = await LoadUnitAsync(unitCode, ct);
         Rule.Ensure(u.InStock && u.Zone == ZoneCode.C, "unidad.no_en_cuarentena", "La unidad no está en Cuarentena.");
-        var to = input.To?.Trim().ToUpperInvariant() is { } t && Locations.IsValid(t) && Locations.ZoneOf(t) == ZoneCode.A ? t : Locations.DefaultFor(s.Product.Location, ZoneCode.A);
+        var to = await stock.PlaceAsync(input.To, s.Product.Location, ZoneCode.A, ct);
         var lot = s.Lots.First(l => l.Id == u.LotId);
         stock.Move(s, [new Pick(lot.Id, lot.Number, u.Location!, 1, [u.Code])], to, me.Actor, u.Code, input.Note ?? "Inspeccionada: apta para la venta");
         await db.SaveChangesAsync(ct);
@@ -229,7 +229,7 @@ public sealed class InventoryService(IAppDbContext db, StockEngine stock, IUnitO
         var flag = adj.Cause == CountCause.SinIdentificar || adj.Reason.Contains("sin documento", StringComparison.OrdinalIgnoreCase);
         if (adj.Diff > 0)
         {
-            var code = adj.Code is { } c && Locations.IsValid(c) ? c : Locations.DefaultFor(s.Product.Location, adj.Zone);
+            var code = await stock.PlaceAsync(adj.Code, s.Product.Location, adj.Zone, ct, anyKind: true);
             await stock.ReceiveAsync(s, adj.Diff, code, LotOrigin.Ajuste, s.Product.Cost, who, reference, adj.Reason, ct, movement: MovementType.Ajuste, flag: flag);
         }
         else

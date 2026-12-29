@@ -27,12 +27,14 @@ public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log) : Aut
     /// <summary>Datos iniciales del local actual (el de ITenantContext).</summary>
     public async Task SeedTenantAsync(CancellationToken ct = default)
     {
-        if (!await db.Business.AnyAsync(ct)) db.Business.Add(new BusinessSettings());
+        // Un local nuevo arranca con Venta, Taller y Cuarentena. Después las bodegas son del local: se pueden
+        // quitar todas, así que no se vuelven a crear al reiniciar.
+        var fresh = !await db.Business.AnyAsync(ct);
+        if (fresh) db.Business.Add(new BusinessSettings());
         if (!await db.Billing.AnyAsync(ct)) db.Billing.Add(new BillingSettings());
         if (!await db.Rules.AnyAsync(ct)) db.Rules.Add(new BusinessRules());
 
-        var zones = await db.Zones.Select(z => z.Code).ToListAsync(ct);
-        foreach (var z in DefaultZones.Where(z => !zones.Contains(z.Code))) db.Zones.Add(z);
+        if (fresh && !await db.Zones.AnyAsync(ct)) db.Zones.AddRange(DefaultZones.Select(z => new Zone(z.Code, z.Kind, z.Name, z.Hint)));
 
         var seqs = await db.Sequences.Select(s => s.Name).ToListAsync(ct);
         foreach (var s in Sequences.Defaults.Where(s => !seqs.Contains(s.Name)))

@@ -44,6 +44,33 @@ public sealed class StockState
 /// </summary>
 public sealed class StockEngine(IAppDbContext db, ISequenceService seq, IClock clock)
 {
+    /// <summary>
+    /// A dónde va la mercancía. La ubicación pedida si es válida, de ese tipo (o de cualquiera con anyKind) y
+    /// su bodega existe; si no, la de la ficha; si no, la primera estantería de la primera bodega de ese tipo.
+    /// Sin ninguna bodega de ese tipo avisa: las bodegas se pueden quitar todas.
+    /// </summary>
+    public async Task<string> PlaceAsync(string? wanted, string? productLocation, ZoneCode kind, CancellationToken ct, bool anyKind = false)
+    {
+        var bodegas = await db.Zones.AsNoTracking().Select(z => new { z.Code, z.Kind }).ToListAsync(ct);
+        bool Ok(string? code, bool any) =>
+            code is { } c && Locations.IsValid(c) && (any || Locations.ZoneOf(c) == kind) && bodegas.Any(b => b.Code == Locations.BodegaOf(c));
+        var w = wanted?.Trim().ToUpperInvariant();
+        if (Ok(w, anyKind)) return w!;
+        Rule.Ensure(string.IsNullOrWhiteSpace(w) || !Locations.IsValid(w) || bodegas.Any(b => b.Code == Locations.BodegaOf(w)),
+            "bodega.no_existe", $"La bodega de {w} ya no existe: elige otra ubicación.");
+        var loc = productLocation?.Trim().ToUpperInvariant();
+        if (Ok(loc, false)) return loc!;
+        var first = bodegas.Where(b => b.Kind == kind).Select(b => b.Code).OrderBy(c => c.Length).ThenBy(c => c).FirstOrDefault();
+        Rule.Ensure(first is not null, "bodega.falta", kind switch
+        {
+            ZoneCode.C => "No hay una bodega de Cuarentena para las devoluciones y las piezas dañadas. Créala en Configuración → Bodegas y estanterías.",
+            ZoneCode.B => "No hay una bodega del Taller. Créala en Configuración → Bodegas y estanterías.",
+            _ => "No hay ninguna bodega de venta. Créala en Configuración → Bodegas y estanterías.",
+        });
+        var shelf = await db.Shelves.AsNoTracking().Where(s => s.Code.StartsWith(first + "-")).OrderBy(s => s.Code).Select(s => s.Code).FirstOrDefaultAsync(ct);
+        return shelf ?? $"{first}-01";
+    }
+
     /// <summary>Bloquea las piezas en orden de id (evita interbloqueos). Requiere transacción abierta.</summary>
     public async Task LockAsync(IEnumerable<Guid> productIds, CancellationToken ct)
     {

@@ -112,12 +112,12 @@ public sealed class PurchaseService(IAppDbContext db, StockEngine stock, IUnitOf
             Lot? lot = null;
             if (l.Qty > 0)
             {
-                var code = (l.Location ?? Locations.DefaultFor(s.Product.Location, ZoneCode.A)).ToUpperInvariant();
+                var code = await stock.PlaceAsync(l.Location, s.Product.Location, ZoneCode.A, ct, anyKind: true);
                 lot = await stock.ReceiveAsync(s, l.Qty, code, LotOrigin.Compra, line.Price, me.Actor, po.Number, null, ct, purchaseOrderId: po.Id, supplierId: po.SupplierId);
             }
             if (l.Damaged > 0)
             {
-                lot = await stock.ReceiveAsync(s, l.Damaged, Locations.DefaultFor(null, ZoneCode.C), LotOrigin.Compra, line.Price, me.Actor, po.Number,
+                lot = await stock.ReceiveAsync(s, l.Damaged, await stock.PlaceAsync(null, null, ZoneCode.C, ct), LotOrigin.Compra, line.Price, me.Actor, po.Number,
                     "Llegó dañada: a Cuarentena para reclamo", ct, into: lot, purchaseOrderId: po.Id, supplierId: po.SupplierId);
             }
             if (lot is not null)

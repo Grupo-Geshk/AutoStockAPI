@@ -59,7 +59,7 @@ public sealed class ReturnService(IAppDbContext db, StockEngine stock, Inventory
         var r = new Return(await seq.NextAsync(Seq.Devolucion, ct), sale.Id, sale.SaleNumber, sale.ClientId, input.ProductId, input.Qty, line.Price, input.Kind,
             input.Reason.Trim(), input.UnitCodes ?? [], me.Actor, clock.Now);
         var soldFrom = Json.Read<List<Pick>>(line.PicksJson)?.FirstOrDefault()?.LotId;
-        await stock.PutBackAsync(s, input.Qty, Locations.DefaultFor(null, ZoneCode.C), LotOrigin.Devolucion, me.Actor, $"{r.Number} · {sale.SaleNumber}", null,
+        await stock.PutBackAsync(s, input.Qty, await stock.PlaceAsync(null, null, ZoneCode.C, ct), LotOrigin.Devolucion, me.Actor, $"{r.Number} · {sale.SaleNumber}", null,
             MovementType.Devolucion, ct, input.UnitCodes, soldFrom);
         db.Returns.Add(r);
         await db.SaveChangesAsync(ct);
@@ -131,7 +131,7 @@ public sealed class ReturnService(IAppDbContext db, StockEngine stock, Inventory
             case ReturnOutcome.Reintegrar:
             {
                 Rule.Ensure(input.Works, "devolucion.no_sirve", "Solo se reintegra una pieza que sirve.");
-                var to = input.Location is { } loc && loc.StartsWith("A-", StringComparison.OrdinalIgnoreCase) ? loc.ToUpperInvariant() : Locations.DefaultFor(s.Product.Location, ZoneCode.A);
+                var to = await stock.PlaceAsync(input.Location, s.Product.Location, ZoneCode.A, ct);
                 stock.Move(s, inQuarantine, to, me.Actor, r.Number, $"Verificación de {r.Number}: sirve, se reintegra al stock");
                 if (input.Pack is { } pack)
                     foreach (var u in s.Units.Where(u => r.UnitCodes.Contains(u.Code))) u.SetPack(pack);
@@ -219,7 +219,7 @@ public sealed class ReturnService(IAppDbContext db, StockEngine stock, Inventory
         var s = await stock.LoadAsync(c.ProductId, ct);
         if (input.Answer == ClaimAnswer.Repuso)
         {
-            var to = input.Location is { } loc && Locations.IsValid(loc) ? loc.ToUpperInvariant() : Locations.DefaultFor(s.Product.Location, ZoneCode.A);
+            var to = await stock.PlaceAsync(input.Location, s.Product.Location, ZoneCode.A, ct, anyKind: true);
             await stock.ReceiveAsync(s, c.Qty, to, LotOrigin.Garantia, s.Product.Cost, me.Actor, c.Number, "Reposición de garantía del proveedor", ct, supplierId: c.SupplierId);
         }
         if (c.ReturnId is { } rid)

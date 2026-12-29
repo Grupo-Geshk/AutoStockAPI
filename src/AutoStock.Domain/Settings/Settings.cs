@@ -120,14 +120,6 @@ public static class Locations
     public static bool IsValid(string code) =>
         System.Text.RegularExpressions.Regex.IsMatch(code, @"^[ABC]([2-9]|[1-9]\d)?-\d{2}(-\d{1,2})?$");
 
-    /// <summary>Ubicación por defecto cuando no se indicó (la de la ficha si es de esa zona).</summary>
-    public static string DefaultFor(string? productLocation, ZoneCode zone) =>
-        productLocation is { } loc && IsValid(loc) && ZoneOf(loc) == zone ? loc : zone switch
-        {
-            ZoneCode.A => "A-01",
-            ZoneCode.B => "B-01",
-            _ => "C-01",
-        };
 }
 
 /// <summary>Numeración de documentos. Se toma con bloqueo de fila: sin huecos.</summary>

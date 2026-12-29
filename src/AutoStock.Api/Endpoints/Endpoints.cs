@@ -188,6 +188,7 @@ public static class Endpoints
         g.MapPost("/zones", (ZoneInput input, SettingsService s, CancellationToken ct) => s.AddZoneAsync(input, ct));
         g.MapPut("/zones/{code}", (string code, ZoneDto input, SettingsService s, CancellationToken ct) => s.SetZoneAsync(code, input, ct));
         g.MapDelete("/zones/{code}", (string code, SettingsService s, CancellationToken ct) => s.RemoveZoneAsync(code, ct));
+        g.MapPost("/zones/reset", (SettingsService s, CancellationToken ct) => s.ResetPlacesAsync(ct));
         g.MapPost("/shelves", (ShelfInput input, SettingsService s, CancellationToken ct) => s.AddShelfAsync(input, ct));
         g.MapPut("/shelves/{code}", (string code, ShelfPatch body, SettingsService s, CancellationToken ct) => s.SetShelfAsync(code, body, ct));
         g.MapDelete("/shelves/{code}", (string code, SettingsService s, CancellationToken ct) => s.RemoveShelfAsync(code, ct));
