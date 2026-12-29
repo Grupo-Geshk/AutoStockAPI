@@ -775,6 +775,10 @@ namespace AutoStock.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<bool>("OemOptional")
+                        .HasColumnType("boolean")
+                        .HasColumnName("oem_optional");
+
                     b.PrimitiveCollection<List<string>>("Shelves")
                         .IsRequired()
                         .HasColumnType("text[]")

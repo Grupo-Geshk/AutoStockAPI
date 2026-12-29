@@ -35,6 +35,11 @@ public sealed class Category : IAudited
     public int Sort { get; set; }
     /// <summary>Oculta: no se ofrece al crear piezas (categorías de fábrica que el local no usa).</summary>
     public bool Hidden { get; set; }
+    /// <summary>
+    /// El código OEM no aplica (refrigerantes, aditivos…): un repuesto sin OEM no queda pendiente.
+    /// En las demás categorías el OEM se pide; si falta, el repuesto queda con el OEM pendiente.
+    /// </summary>
+    public bool OemOptional { get; set; }
     /// <summary>Estantes donde suele ir (sugerencia al ubicar).</summary>
     public List<string> Shelves { get; set; } = [];
     public List<FieldDef> Fields { get; set; } = [];

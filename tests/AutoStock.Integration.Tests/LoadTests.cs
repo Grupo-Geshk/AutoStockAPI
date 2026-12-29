@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using AutoStock.Application.Catalog;
 using AutoStock.Application.Common;
 using AutoStock.Application.Inventory;
@@ -62,6 +63,51 @@ public sealed class LoadTests(ApiFixture api)
         Assert.DoesNotContain(cats.Single(c => c.Id == "frenos").Subs, s => s.Name.Contains(t));
         settings = await admin.GetOk<SettingsDto>("/api/settings");
         Assert.DoesNotContain(settings.Shelves, s => s.Code == "A-41");
+    }
+
+    [Fact]
+    public async Task El_OEM_no_queda_pendiente_en_categorias_que_no_lo_llevan()
+    {
+        Assert.SkipUnless(ApiFixture.Configured, "Falta AUTOSTOCK_TEST_DB");
+        var admin = await api.ClientAsAsync(Role.Admin, "Admin OEM");
+        var t = Tag();
+        var cats = await admin.GetOk<List<CategoryDto>>("/api/catalog/categories");
+        Assert.True(cats.Single(c => c.Id == "quimicos").OemOptional); // refrigerantes y aditivos
+        Assert.False(cats.Single(c => c.Id == "frenos").OemOptional);
+
+        var plan = new LoadPlan($"oem-{t}.xlsx", [new("nuevo:x", $"Varios {t}")], null, null, null, null, null,
+        [
+            New($"Refrigerante {t}", "quimicos", null, "Unidad", 3, 6),
+            New($"Pastilla {t}", "frenos", null, "Unidad", 10, 20),
+            New($"Otro {t}", "nuevo:x", null, "Unidad", 1, 2),
+        ]);
+        await admin.PostOk<LoadBatchDto>("/api/catalog/loads", plan);
+        async Task<ProductDto> Get(string name)
+        {
+            var item = Assert.Single((await admin.GetOk<Page<ProductListItem>>($"/api/catalog/products?q={Uri.EscapeDataString(name)}&all=true")).Items);
+            return await admin.GetOk<ProductDto>($"/api/catalog/products/{item.Id}");
+        }
+        Assert.False((await Get($"Refrigerante {t}")).OemPending);
+        Assert.True((await Get($"Pastilla {t}")).OemPending);
+        Assert.True((await Get($"Otro {t}")).OemPending);
+
+        // Marcar la categoría como "sin OEM" libera sus repuestos sin OEM, y desmarcarla los vuelve a pedir
+        var mine = (await admin.GetOk<List<CategoryDto>>("/api/catalog/categories")).Single(c => c.Name == $"Varios {t}");
+        var put = await admin.PutAsJsonAsync("/api/catalog/categories", new CategoryInput(mine.Id, mine.Name, null, mine.Sort, null, null, true));
+        put.EnsureSuccessStatusCode();
+        Assert.False((await Get($"Otro {t}")).OemPending);
+        (await admin.PutAsJsonAsync("/api/catalog/categories", new CategoryInput(mine.Id, mine.Name, null, mine.Sort, null, null, false))).EnsureSuccessStatusCode();
+        Assert.True((await Get($"Otro {t}")).OemPending);
+
+        // Completar el OEM y después el costo (la ficha se guarda entera dos veces): el OEM no se duplica
+        var pad = await Get($"Pastilla {t}");
+        ProductInput Input(ProductDto d, decimal cost, List<string> oem) => new(d.Name, d.Brand, d.BrandPending, d.CategoryId, d.SubcategoryId, d.SaleUnit, d.UnitSystem, d.Barcode,
+            cost, d.Price, d.MinQty, d.IsSpecial, false, d.Note, d.Location, null, oem, [], null);
+        (await admin.PutAsJsonAsync($"/api/catalog/products/{pad.Id}", Input(pad, 10, [$"OEM-{t}"]))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/api/catalog/products/{pad.Id}", Input(pad, 11, [$"OEM-{t}"]))).EnsureSuccessStatusCode();
+        pad = await Get($"Pastilla {t}");
+        Assert.Single(pad.Codes, c => c.Code == $"OEM-{t}");
+        Assert.False(pad.OemPending);
     }
 
     [Fact]

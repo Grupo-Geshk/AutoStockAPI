@@ -14,8 +14,8 @@ namespace AutoStock.Application.Catalog;
 
 public sealed record FieldDto(string Key, string Label, FieldType Type, bool Required, string? Placeholder, List<string>? Units, string? UnitMm, string? UnitIn, List<string> Options);
 public sealed record SubcategoryDto(string Id, string Name, List<string> Shelves, List<FieldDto> Fields);
-public sealed record CategoryDto(string Id, string Name, string? Examples, int Sort, List<string> Shelves, List<FieldDto> Fields, List<SubcategoryDto> Subs, bool Hidden = false);
-public sealed record CategoryInput(string Id, string Name, string? Examples, int Sort, List<string>? Shelves, bool? Hidden = null);
+public sealed record CategoryDto(string Id, string Name, string? Examples, int Sort, List<string> Shelves, List<FieldDto> Fields, List<SubcategoryDto> Subs, bool Hidden = false, bool OemOptional = false);
+public sealed record CategoryInput(string Id, string Name, string? Examples, int Sort, List<string>? Shelves, bool? Hidden = null, bool? OemOptional = null);
 public sealed record SubcategoryInput(string Id, string Name, List<string>? Shelves);
 public sealed record FieldsInput(List<FieldDto> Fields);
 public sealed record SaleUnitDto(string Name, bool AllowsDecimals);
@@ -58,6 +58,13 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
         if (c is null) { c = new Category(input.Id, input.Name.Trim()); db.Categories.Add(c); }
         c.Name = input.Name.Trim(); c.Examples = input.Examples; c.Sort = input.Sort; c.Shelves = input.Shelves ?? c.Shelves;
         if (input.Hidden is { } hidden) c.Hidden = hidden;
+        if (input.OemOptional is { } optional && optional != c.OemOptional)
+        {
+            c.OemOptional = optional;
+            // Las piezas sin OEM de la categoría pasan a "no aplica" o vuelven a quedar pendientes
+            var withoutOem = await db.Products.Where(p => p.CategoryId == c.Id && !p.Codes.Any(k => k.Kind == CodeKind.OemPrincipal || k.Kind == CodeKind.OemAdicional)).ToListAsync(ct);
+            foreach (var p in withoutOem) p.OemPending = !optional;
+        }
         await db.SaveChangesAsync(ct);
         return ToDto(c);
     }, ct);
@@ -372,6 +379,9 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
         var hasMain = p.Codes.Any(c => c.Kind == CodeKind.OemPrincipal);
         foreach (var code in oem ?? [])
         {
+            // Al guardar la ficha vuelve la lista completa: un OEM que ya tiene no se repite como adicional
+            var norm = ProductCode.Normalize(code);
+            if (p.Codes.Any(c => c.CodeNorm == norm && c.Kind is CodeKind.OemPrincipal or CodeKind.OemAdicional)) continue;
             p.AddCode(code, hasMain ? CodeKind.OemAdicional : CodeKind.OemPrincipal, null, hasMain ? "Sustitución" : "Original", "Por verificar", null, me.Actor, clock.Now);
             hasMain = true;
         }
@@ -388,7 +398,7 @@ public sealed class CatalogService(IAppDbContext db, IUnitOfWork uow, ISequenceS
     private static FieldDto ToDto(FieldDef f) => new(f.Key, f.Label, f.Type, f.Required, f.Placeholder, f.Units, f.UnitMm, f.UnitIn, f.Options);
 
     private static CategoryDto ToDto(Category c) => new(c.Id, c.Name, c.Examples, c.Sort, c.Shelves, [.. c.Fields.Select(ToDto)],
-        [.. c.Subs.OrderBy(s => s.Name).Select(s => new SubcategoryDto(s.Id, s.Name, s.Shelves, [.. s.Fields.Select(ToDto)]))], c.Hidden);
+        [.. c.Subs.OrderBy(s => s.Name).Select(s => new SubcategoryDto(s.Id, s.Name, s.Shelves, [.. s.Fields.Select(ToDto)]))], c.Hidden, c.OemOptional);
 
     private static string Slug(string s) => System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), "[^a-z0-9-]", "");
 

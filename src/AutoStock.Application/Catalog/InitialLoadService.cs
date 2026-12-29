@@ -296,7 +296,7 @@ public sealed class InitialLoadService(IAppDbContext db, CatalogService catalog,
                 var familyKey = Normalize(p.Name);
                 var family = families.GetValueOrDefault(familyKey) ?? familyCodes.Dequeue();
                 var input = new ProductInput(p.Name.Trim(), Clean(p.Brand), string.IsNullOrWhiteSpace(p.Brand), cat.Id, sub?.Id, unit.Name, null, Clean(p.Barcode),
-                    p.Cost, p.Price, p.MinQty ?? 0, false, (p.Oem ?? []).Count == 0, Clean(p.Note), null, null, Codes(p.Oem), Codes(p.Alt), null);
+                    p.Cost, p.Price, p.MinQty ?? 0, false, (p.Oem ?? []).Count == 0 && !cat.OemOptional, Clean(p.Note), null, null, Codes(p.Oem), Codes(p.Alt), null);
                 product = catalog.CreateForImport(input, unit, skus.Dequeue(), family);
                 // Una categoría oculta que recibe repuestos vuelve a mostrarse
                 if (cat.Hidden && !created.Hidden.Contains(cat.Id)) cat.Hidden = false;

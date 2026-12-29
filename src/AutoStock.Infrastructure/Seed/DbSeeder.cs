@@ -49,7 +49,7 @@ public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log) : Aut
             var sort = 0;
             foreach (var c in seed.Categories)
             {
-                var cat = new Category(c.Id, c.Name) { Examples = c.Examples, Sort = sort++, Shelves = c.Shelves ?? [], Fields = Fields(c.Fields) };
+                var cat = new Category(c.Id, c.Name) { Examples = c.Examples, Sort = sort++, Shelves = c.Shelves ?? [], Fields = Fields(c.Fields), OemOptional = c.OemOptional };
                 foreach (var s in c.Subs ?? [])
                     cat.Subs.Add(new Subcategory(s.Id, c.Id, s.Name) { Shelves = s.Shelves ?? [], Fields = Fields(s.Fields) });
                 db.Categories.Add(cat);
@@ -97,7 +97,7 @@ public sealed class DbSeeder(AutoStockDbContext db, ILogger<DbSeeder> log) : Aut
     }
 
     private sealed record SeedFile(List<SeedCategory> Categories, Dictionary<string, List<string>> Vehicles);
-    private sealed record SeedCategory(string Id, string Name, string? Examples, List<string>? Shelves, List<SeedField>? Fields, List<SeedSub>? Subs);
+    private sealed record SeedCategory(string Id, string Name, string? Examples, List<string>? Shelves, List<SeedField>? Fields, List<SeedSub>? Subs, bool OemOptional = false);
     private sealed record SeedSub(string Id, string Name, List<string>? Shelves, List<SeedField>? Fields);
     private sealed record SeedField(string Key, string Label, string Type, bool Req, string? Placeholder, JsonElement? Units,
         [property: JsonPropertyName("options")] List<string>? Options);

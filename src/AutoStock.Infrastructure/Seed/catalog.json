@@ -1134,6 +1134,7 @@
   {
    "id": "quimicos",
    "name": "Refrigerantes y químicos",
+   "oemOptional": true,
    "examples": "Coolant, aditivos, limpiadores y líquidos técnicos.",
    "shelves": [
     "A-10",
